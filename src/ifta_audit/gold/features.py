@@ -22,9 +22,14 @@ def quarter(d: str | None) -> str | None:
     return f"{y}Q{(m - 1) // 3 + 1}"
 
 
-def stops_of(t: dict) -> list[str]:
-    via = [v for v in (t.get("via") or "").split("; ") if v]
-    return [s for s in [t.get("origin"), *via, t.get("destination")] if s]
+def _text(v) -> str | None:
+    # pandas 3 returns NaN, not None, for an empty text cell
+    return v if isinstance(v, str) and v else None
+
+
+def stops_of(t) -> list[str]:
+    via = [v for v in (_text(t.get("via")) or "").split("; ") if v]
+    return [s for s in [_text(t.get("origin")), *via, _text(t.get("destination"))] if s]
 
 
 def add_route_features(trips: list[dict]) -> list[Flag]:

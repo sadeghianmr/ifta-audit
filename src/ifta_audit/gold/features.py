@@ -9,10 +9,8 @@ import re
 from collections import defaultdict
 from datetime import date
 
-import pandas as pd
-
 from ..silver.model import Flag
-from .reference import benchmarks, estimate_routes, km_from_route, places, tax_rates
+from .reference import benchmarks, estimate_routes, km_from_route, tax_rates
 
 JURIS = ["ab", "bc", "sk", "mb", "on", "qc", "yt"]
 
@@ -168,12 +166,19 @@ def add_fuel_features(trips: list[dict]) -> list[Flag]:
         km = sum(t["distance_km"] for t in rows if t.get("distance_km") == t.get("distance_km"))
         litres = sum(t.get(f"fuel_{j}") or 0 for t in rows for j in JURIS if t.get(f"fuel_{j}") == t.get(f"fuel_{j}"))
         l_per_km = litres / km if km else 0
+        tank_range = b["tank_capacity_l"] / l_per_km if l_per_km else None
         since = 0.0
         for t in rows:
             fill = sum(t.get(f"fuel_{j}") or 0 for j in JURIS if t.get(f"fuel_{j}") == t.get(f"fuel_{j}"))
             t["fuel_litres"] = fill
+            t["fuel_nearby_sheet"] = bool(fill) or since == 0
             since += t.get("distance_km") or 0
             t["km_since_last_fill"] = since
+            if tank_range and since > tank_range and not fill:
+                flags.append(Flag(t["trip_id"], "NO_FUEL_BEYOND_TANK_RANGE", "BUS", "medium",
+                                  f"{since:,.0f} km since the last recorded fuel; a full tank (about "
+                                  f"{b['tank_capacity_l']:,} L at the log's own {l_per_km * 100:.1f} L/100 km) lasts about "
+                                  f"{tank_range:,.0f} km. Fuel is missing from the log.", "fuel", None, "L2-13"))
             if fill:
                 burned = since * l_per_km
                 if fill > b["tank_capacity_l"]:
@@ -256,6 +261,11 @@ def match_receipts(trips: list[dict], txns: list[dict]) -> list[Flag]:
         x["matched_trip_id"], x["km_from_route"] = t["trip_id"], round(dist)
         x["nearest_trip_days"] = days(t)
         t.setdefault("matched_txn_ids", []).append(x["transaction_id"])
+        if x.get("total") and t.get("distance_km"):
+            x["cost_per_km"] = round(x["total"] / t["distance_km"], 3)
+    for t in trips:
+        # nearby fuel: a matched receipt (typed log) or a fuel entry on this trip or the trip before (trip sheet)
+        t["fuel_nearby"] = bool(t.get("matched_txn_ids")) or bool(t.get("fuel_nearby_sheet"))
     return flags
 
 

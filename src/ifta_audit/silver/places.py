@@ -57,7 +57,7 @@ def match_place(raw: str, prefer: set[str] | None = None) -> PlaceMatch:
         if score > scored.get((place, prov), 0):
             scored[(place, prov)] = score
     ranked = sorted(scored.items(), key=lambda kv: -kv[1])
-    (best, best_score), runner_up = ranked[0], ranked[1:2]
+    best, best_score = ranked[0]
 
     close = [p for p, s in ranked if best_score - s <= AMBIGUITY_MARGIN and p != best]
     if close and prefer:

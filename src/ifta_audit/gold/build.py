@@ -9,7 +9,9 @@ from ..storage import Store
 from .aggregates import ifta_quarters, trends
 from .features import (add_daily_features, add_fuel_features, add_route_features, add_sequence_features,
                        fuel_flags, match_receipts, vehicles_in_log)
+from .detect import ml_detection, monthly_economy, route_outliers
 from .reference import tax_rates
+from .risk import audit_priorities, build_cases, record_risk
 
 
 def read(store: Store, zone: str, name: str) -> pd.DataFrame:
@@ -66,6 +68,19 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
             trips_df.loc[trips_df.trip_id == f.record_id, "tax_impact_cad"] = round(impact, 2)
             f.evidence = f"tax effect about ${impact:,.2f} (km shifted x {l_per_km.get(t.quarter, 0) * 100:.1f} L/100 km x rate gap)"
 
+    trend_df = trends(trips_df)
+    sheet = trips_df[trips_df.source_type == "scanned_form"].copy()
+    rule_flagged = {f.record_id for f in flags}
+    sheet["rule_flagged"] = sheet.trip_id.isin(rule_flagged)
+    flags += route_outliers(sheet)
+    flags += monthly_economy(trend_df)
+    ml_flags, clusters = ml_detection(sheet, run_id, artifact_dir=None)
+    flags += ml_flags
+    cols = ["trip_id", "route_key", "bc_share", "route_z_distance", "route_z_bc_share", "split_gap_share",
+            "fuel_per_km_since_fill", "if_score", "if_outlier", "lof_score", "lof_outlier", "cluster",
+            "cluster_label", "cluster_distance", "kmeans_outlier", "ml_votes", "anomaly_score", "anomaly_outlier"]
+    trips_df = trips_df.merge(sheet[cols], on="trip_id", how="left")
+
     flags_df = pd.DataFrame([asdict(f) for f in flags])
     flags_df.insert(0, "flag_id", flags_df.record_id + ":" + flags_df.code + ":" + flags_df.field.fillna(""))
     txns_df = pd.DataFrame(txns)
@@ -76,6 +91,27 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
     write(store, "trips", trips_df, partition=["source_doc", "year"])
     write(store, "transactions", txns_df, partition=["year"])
     write(store, "risk_flags", flags_df)
-    write(store, "trends", trends(trips_df))
+    write(store, "trends", trend_df)
+    clusters["run_id"] = run_id
+    write(store, "trip_clusters", clusters)
     write(store, "ifta_quarters", quarters)
-    return {"trips": len(trips_df), "transactions": len(txns_df), "gold_flags": len(flags_df), "quarters": len(quarters)}
+
+    silver_flags = read(store, "silver", "dq_flags")
+    silver_flags = silver_flags[~silver_flags.record_id.isin(trips_all[trips_all.duplicate_of.notna()].trip_id)]
+    all_flags = pd.concat([silver_flags.drop(columns=["run_id"]), flags_df.drop(columns=["run_id"])], ignore_index=True)
+    confidence = {**dict(zip(trips_all.trip_id, trips_all.confidence)),
+                  **dict(zip(txns_df.transaction_id, txns_df.confidence))}
+    credits = (quarters.fuel_bought_ab * quarters.rate_ab + quarters.fuel_bought_bc * quarters.rate_bc).sum()
+    dollars = {"distance_log_2": round(float(credits), 2)}
+    dollars.update({t: v for t, v in zip(trips_df.trip_id, trips_df.get("tax_impact_cad", pd.Series(dtype=float)))
+                    if v == v and v > 0})
+    risk = record_risk(all_flags, confidence)
+    cases = build_cases(all_flags, trips_df, txns_df, dollars)
+    priorities = audit_priorities(cases)
+    for df in (risk, cases, priorities):
+        df["run_id"] = run_id
+    write(store, "record_risk", risk)
+    write(store, "audit_cases", cases)
+    write(store, "audit_priorities", priorities)
+    return {"trips": len(trips_df), "transactions": len(txns_df), "gold_flags": len(flags_df),
+            "quarters": len(quarters), "cases": len(cases)}

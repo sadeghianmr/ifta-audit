@@ -6,7 +6,6 @@ disagreement between readings is flagged rather than silently settled.
 """
 from __future__ import annotations
 
-import json
 import re
 from dataclasses import dataclass
 

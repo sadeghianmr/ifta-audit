@@ -7,13 +7,14 @@ from io import BytesIO
 import pandas as pd
 
 from ..config import DATE_CONVENTIONS
-from ..extract import spreadsheet
+from ..extract import spreadsheet, textract
 from ..ingest import load_manifest
 from ..storage import Store
-from .checks import check_trips
+from .checks import check_transactions, check_trips
+from .receipts import parse_receipt
 from .trip_spreadsheet import parse_trip_spreadsheet
 
-TABLES = ("trips", "field_values", "dq_flags")
+TABLES = ("trips", "transactions", "field_values", "dq_flags")
 
 
 def _write(store: Store, name: str, df: pd.DataFrame) -> None:
@@ -23,7 +24,7 @@ def _write(store: Store, name: str, df: pd.DataFrame) -> None:
 
 
 def build_silver(store: Store, run_id: str) -> dict[str, int]:
-    trips, fields, flags = [], [], []
+    trips, txns, fields, flags = [], [], [], []
 
     for doc in load_manifest(store):
         if doc.kind == "spreadsheet":
@@ -32,17 +33,26 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
             trips += t
             fields += f
             flags += fl
+        elif doc.kind == "receipt_image" and not doc.duplicate_of:
+            payload = json.loads(store.read_bytes(textract.output_key(doc, textract.EXPENSE)))
+            t, f, fl = parse_receipt(payload, doc.alt_text)
+            txns += t
+            fields += f
+            flags += fl
 
     flags += check_trips(trips)
+    flags += check_transactions(txns)
 
     trips_df = pd.DataFrame(trips)
+    txns_df = pd.DataFrame(txns)
     fields_df = pd.DataFrame([asdict(f) for f in fields])
     flags_df = pd.DataFrame([asdict(f) for f in flags])
     flags_df.insert(0, "flag_id", flags_df["record_id"] + ":" + flags_df["code"] + ":" + flags_df["field"].fillna(""))
-    for df in (trips_df, fields_df, flags_df):
+    for df in (trips_df, txns_df, fields_df, flags_df):
         df["run_id"] = run_id
 
     _write(store, "trips", trips_df)
+    _write(store, "transactions", txns_df)
     _write(store, "field_values", fields_df)
     _write(store, "dq_flags", flags_df)
-    return {"trips": len(trips_df), "field_values": len(fields_df), "dq_flags": len(flags_df)}
+    return {"trips": len(trips_df), "transactions": len(txns_df), "field_values": len(fields_df), "dq_flags": len(flags_df)}

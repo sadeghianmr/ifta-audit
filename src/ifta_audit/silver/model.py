@@ -17,6 +17,7 @@ class FieldValue:
     method: str
     resolved_value: str | None = None
     resolution_rule: str | None = None
+    selected: bool = True          # False for a candidate that lost to another reading
 
 
 @dataclass

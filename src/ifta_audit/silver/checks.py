@@ -1,6 +1,8 @@
 """Silver checks: each record against itself. Nothing here looks at other sources."""
 from __future__ import annotations
 
+import re
+
 from collections import defaultdict
 
 from .model import Flag
@@ -69,4 +71,98 @@ def check_trips(trips: list[dict]) -> list[Flag]:
             flags.append(Flag(doc_id, "NO_JURISDICTION_SPLIT", "EXT", "high",
                               "No kilometres by province; IFTA trip records must show distance per jurisdiction (P540.100).",
                               "km_by_jurisdiction", f"{len(group)} trips", "L1-02"))
+    return flags
+
+
+AREA_CODES = {
+    "AB": {"403", "587", "780", "825", "368"},
+    "BC": {"604", "778", "250", "236", "672", "257"},
+    "SK": {"306", "639", "474"},
+    "MB": {"204", "431", "584"},
+    "ON": {"416", "647", "437", "905", "289", "365", "742", "519", "226", "548", "382",
+           "613", "343", "753", "705", "249", "683", "807"},
+}
+POSTAL_PREFIX = {"T": "AB", "V": "BC", "S": "SK", "R": "MB", "K": "ON", "L": "ON", "M": "ON", "N": "ON", "P": "ON"}
+GST_ONLY = {"AB", "BC", "SK", "MB"}      # fuel receipts show 5% GST included; no PST on motor fuel
+LOW_OCR = 80.0
+MONEY_TOLERANCE = 0.05
+
+
+def check_transactions(txns: list[dict]) -> list[Flag]:
+    flags = []
+    for t in txns:
+        rid = t["transaction_id"]
+        litres, ppl, total = _num(t.get("litres")), _num(t.get("price_per_litre")), _num(t.get("total"))
+        prov = t.get("province")
+
+        if litres is None:
+            flags.append(Flag(rid, "MISSING_LITRES", "EXT", "high",
+                              "No litres on the receipt; a fuel credit can't be supported without the quantity (P550.300).",
+                              "litres", None, "FI-04/FI-05"))
+        if total is None:
+            flags.append(Flag(rid, "MISSING_TOTAL", "EXT", "medium", "No total amount on the receipt.",
+                              "total", None, "FI-04"))
+        if not t.get("txn_date_raw"):
+            flags.append(Flag(rid, "MISSING_DATE", "EXT", "high", "No transaction date found.",
+                              "txn_date", None, "FI-07"))
+
+        if litres and ppl and total:
+            expected = litres * ppl + (_num(t.get("gst")) or 0 if t["source_type"] == "statement_line" else 0)
+            # a cent of rounding plus 0.2%: tight enough to catch a misread digit in the price
+            if abs(expected - total) > MONEY_TOLERANCE + 0.002 * total:
+                flags.append(Flag(rid, "ARITHMETIC_MISMATCH", "EXT", "high",
+                                  f"{litres:g} L x ${ppl:.3f} = ${expected:.2f}, but the total reads ${total:.2f}.",
+                                  "total", "either a misread number or an altered receipt", "FI-14"))
+
+        fuel_total = total - (_num(t.get("non_fuel_amount")) or 0) if total else None
+        if fuel_total and t["source_type"] == "receipt_image":
+            total = fuel_total
+            gst, fh, ph = _num(t.get("gst")), _num(t.get("hst_federal")), _num(t.get("hst_provincial"))
+            if prov in GST_ONLY and gst is not None and abs(gst - total * 5 / 105) > 0.03:
+                flags.append(Flag(rid, "TAX_MISMATCH", "EXT", "medium",
+                                  f"GST shown ${gst:.2f}; 5% included in ${total:.2f} would be ${total * 5 / 105:.2f}.",
+                                  "gst", None, None))
+            if prov == "ON" and fh is not None and ph is not None:
+                if abs(fh - total * 5 / 113) > 0.03 or abs(ph - total * 8 / 113) > 0.03:
+                    flags.append(Flag(rid, "TAX_MISMATCH", "EXT", "medium",
+                                      f"HST shown ${fh:.2f} + ${ph:.2f}; 13% included in ${total:.2f} would be "
+                                      f"${total * 5 / 113:.2f} + ${total * 8 / 113:.2f}.", "hst", None, None))
+
+        if t.get("fuel_type") == "gasoline":
+            size = (f"{litres:g} L of gasoline, the size of a car or pickup fill rather than a heavy truck"
+                    if litres and litres < 150 else "Gasoline purchase; heavy IFTA trucks normally run on diesel")
+            flags.append(Flag(rid, "GASOLINE_PURCHASE", "BUS", "medium",
+                              f"{size} ({t.get('fuel_product')}). Fuel for a vehicle that isn't IFTA-qualified "
+                              "can't be credited (P550.210).", "fuel_type", None, "FI-01"))
+
+        missing = [name for name, key in [("vehicle ID", "vehicle_id"), ("purchaser name", "purchaser"),
+                                          ("seller address", "vendor_address")] if not t.get(key)]
+        if missing:
+            flags.append(Flag(rid, "MISSING_REQUIRED_FIELDS", "EXT", "medium",
+                              f"Missing fields IFTA requires on a fuel receipt (P550.300): {', '.join(missing)}.",
+                              None, None, "FI-12"))
+
+        low = [f"{name} {c:.0f}%" for name, c in [("date", t.get("conf_date")), ("litres", t.get("conf_litres")),
+                                                   ("total", t.get("conf_total"))] if _num(c) is not None and c < LOW_OCR]
+        if low:
+            flags.append(Flag(rid, "LOW_OCR_CONFIDENCE", "EXT", "medium",
+                              f"Key values were read with low confidence ({', '.join(low)}); check against the image.",
+                              None, None, "FI-07/FI-13"))
+
+        phone = t.get("phone")
+        if phone and prov in AREA_CODES and phone[:3] not in AREA_CODES[prov]:
+            flags.append(Flag(rid, "PHONE_PROVINCE_MISMATCH", "BUS", "high",
+                              f"Phone area code {phone[:3]} doesn't belong to {prov}; a genuine station receipt "
+                              "prints a local number.", "phone", phone, "FI-02"))
+        postal = t.get("postal_code")
+        if postal and prov and POSTAL_PREFIX.get(postal[0]) not in (None, prov):
+            flags.append(Flag(rid, "POSTAL_PROVINCE_MISMATCH", "BUS", "medium",
+                              f"Postal code {postal} belongs to {POSTAL_PREFIX[postal[0]]}, not {prov}.",
+                              "postal_code", None, "FI-02"))
+
+        alt = (t.get("alt_text") or "").lower()
+        if re.search(r"fake|receipt generator|generate .*receipt", alt):
+            flags.append(Flag(rid, "IMAGE_FROM_RECEIPT_GENERATOR", "BUS", "high",
+                              "The image's embedded description says it came from a fake receipt generator website.",
+                              None, t.get("alt_text"), "FI-02/M-01"))
     return flags

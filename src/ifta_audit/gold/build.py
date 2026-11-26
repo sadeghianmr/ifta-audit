@@ -74,7 +74,7 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
     sheet["rule_flagged"] = sheet.trip_id.isin(rule_flagged)
     flags += route_outliers(sheet)
     flags += monthly_economy(trend_df)
-    ml_flags, clusters = ml_detection(sheet, run_id, artifact_dir=None)
+    ml_flags, clusters = ml_detection(sheet, run_id)
     flags += ml_flags
     cols = ["trip_id", "route_key", "bc_share", "route_z_distance", "route_z_bc_share", "split_gap_share",
             "fuel_per_km_since_fill", "if_score", "if_outlier", "lof_score", "lof_outlier", "cluster",

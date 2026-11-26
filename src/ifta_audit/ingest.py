@@ -155,7 +155,16 @@ def ingest(store: Store, run_id: str) -> list[Document]:
         else:
             first_seen[doc.sha256] = doc.doc_id
 
-    store.write_bytes(MANIFEST_KEY, json.dumps([asdict(d) for d in docs], indent=2).encode())
+    # a document whose bytes haven't changed keeps its original registration, so reruns don't churn the manifest
+    if store.exists(MANIFEST_KEY):
+        before = {d["doc_id"]: d for d in json.loads(store.read_bytes(MANIFEST_KEY))}
+        for doc in docs:
+            old = before.get(doc.doc_id)
+            if old and old["sha256"] == doc.sha256:
+                doc.run_id, doc.ingested_at = old["run_id"], old["ingested_at"]
+    payload = json.dumps([asdict(d) for d in docs], indent=2).encode()
+    if not store.exists(MANIFEST_KEY) or store.read_bytes(MANIFEST_KEY) != payload:
+        store.write_bytes(MANIFEST_KEY, payload)
     return docs
 
 

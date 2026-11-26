@@ -7,7 +7,10 @@ only point an auditor at a trip; neither is evidence on its own.
 """
 from __future__ import annotations
 
+import hashlib
 import os
+import subprocess
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -84,7 +87,7 @@ def monthly_economy(trends: pd.DataFrame) -> list[Flag]:
     return flags
 
 
-def ml_detection(trips: pd.DataFrame, run_id: str, artifact_dir=None) -> tuple[list[Flag], pd.DataFrame]:
+def ml_detection(trips: pd.DataFrame, run_id: str) -> tuple[list[Flag], pd.DataFrame]:
     """Three unsupervised models, each with a different idea of 'unusual', and a vote.
 
     Isolation Forest: how few random splits isolate the trip.
@@ -156,7 +159,7 @@ def ml_detection(trips: pd.DataFrame, run_id: str, artifact_dir=None) -> tuple[l
                           f"({', '.join(models)}); it stands out mainly on {why}. "
                           f"Behaviour group: {r.cluster_label}. A pointer for review, not a finding.",
                           None, None, None))
-    _log_mlflow(t, X, run_id, artifact_dir, best_k, best_sil)
+    _log_mlflow(t, X, run_id, clusters, best_k, best_sil)
     return flags, clusters
 
 
@@ -168,7 +171,8 @@ def _cluster_label(r) -> str:
     return f"{where}, {length}"
 
 
-def _log_mlflow(t: pd.DataFrame, X: pd.DataFrame, run_id: str, artifact_dir, k: int, silhouette: float) -> None:
+def _log_mlflow(t: pd.DataFrame, X: pd.DataFrame, run_id: str, clusters: pd.DataFrame, k: int,
+                silhouette: float) -> None:
     try:
         import mlflow
     except ImportError:
@@ -178,17 +182,30 @@ def _log_mlflow(t: pd.DataFrame, X: pd.DataFrame, run_id: str, artifact_dir, k: 
     mlflow.set_tracking_uri(uri)
     mlflow.set_experiment("ifta-audit-anomaly")
     with mlflow.start_run(run_name=f"anomaly-{run_id}"):
+        mlflow.set_tags({"pipeline_run_id": run_id, "git_commit": _git_commit(),
+                         "input_fingerprint": hashlib.sha256(X.to_csv(index=False).encode()).hexdigest()[:16]})
         mlflow.log_params({**{f"if_{k_}": v for k_, v in IF_PARAMS.items()}, "lof_neighbours": LOF_NEIGHBOURS,
-                           "kmeans_k": k, "features": ",".join(IF_FEATURES), "scaler": "RobustScaler",
-                           "pipeline_run_id": run_id, "rows": len(X)})
+                           "kmeans_k": k, "features": ",".join(IF_FEATURES), "scaler": "RobustScaler", "rows": len(X)})
         mlflow.log_metrics({
             "if_outliers": int(t.if_outlier.sum()), "lof_outliers": int(t.lof_outlier.sum()),
             "kmeans_outliers": int(t.kmeans_outlier.sum()), "consensus_outliers": int(t.anomaly_outlier.sum()),
             "consensus_also_rule_flagged": int((t.anomaly_outlier & t.rule_flagged).sum()),
             "kmeans_silhouette": float(silhouette),
         })
-        if artifact_dir:
-            path = artifact_dir / "anomaly_scores.csv"
-            t[["trip_id", "if_score", "lof_score", "cluster", "ml_votes", *IF_FEATURES]].to_csv(path, index=False)
-            mlflow.log_artifact(str(path))
+        cols = ["trip_id", "trip_date", "route_key", "distance_km", "km_bc", "cluster_label", "if_score", "lof_score",
+                "cluster_distance", "ml_votes", "anomaly_outlier", "rule_flagged"]
+        with tempfile.TemporaryDirectory() as tmp:
+            scores = t[cols].sort_values(["ml_votes", "if_score"], ascending=False)
+            scores[scores.anomaly_outlier].to_csv(f"{tmp}/flagged_trips.csv", index=False)
+            scores.to_csv(f"{tmp}/all_trip_scores.csv", index=False)
+            clusters.to_csv(f"{tmp}/behaviour_groups.csv", index=False)
+            mlflow.log_artifacts(tmp)
         print(f"mlflow: logged run {mlflow.active_run().info.run_id[:8]} to {uri}")
+
+
+def _git_commit() -> str:
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO_ROOT, capture_output=True, text=True)
+        return out.stdout.strip() or "unknown"
+    except OSError:
+        return "unknown"

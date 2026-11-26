@@ -11,6 +11,7 @@ from ..extract import spreadsheet, textract
 from ..ingest import load_manifest
 from ..storage import Store
 from .checks import check_transactions, check_trips
+from .confidence import score_records
 from .receipts import parse_receipt
 from .review import apply_manual_review
 from .trip_sheet import mark_duplicate_pages, page_order_flag, parse_trip_sheet_page
@@ -56,6 +57,7 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
     flags += apply_manual_review(trips)
     flags += check_trips(trips)
     flags += check_transactions(txns)
+    score_records(trips, txns, fields, flags)
 
     trips_df = pd.DataFrame(trips)
     txns_df = pd.DataFrame(txns)

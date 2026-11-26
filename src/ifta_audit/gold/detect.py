@@ -7,9 +7,12 @@ only point an auditor at a trip; neither is evidence on its own.
 """
 from __future__ import annotations
 
+import os
+
 import numpy as np
 import pandas as pd
 
+from ..config import REPO_ROOT
 from ..silver.model import Flag
 from .features import stops_of
 from .reference import benchmarks
@@ -169,7 +172,10 @@ def _log_mlflow(t: pd.DataFrame, X: pd.DataFrame, run_id: str, artifact_dir, k: 
     try:
         import mlflow
     except ImportError:
+        print("mlflow: not installed, run not logged (pip install mlflow)")
         return
+    uri = os.getenv("MLFLOW_TRACKING_URI") or f"sqlite:///{REPO_ROOT / 'mlflow.db'}"
+    mlflow.set_tracking_uri(uri)
     mlflow.set_experiment("ifta-audit-anomaly")
     with mlflow.start_run(run_name=f"anomaly-{run_id}"):
         mlflow.log_params({**{f"if_{k_}": v for k_, v in IF_PARAMS.items()}, "lof_neighbours": LOF_NEIGHBOURS,
@@ -185,3 +191,4 @@ def _log_mlflow(t: pd.DataFrame, X: pd.DataFrame, run_id: str, artifact_dir, k: 
             path = artifact_dir / "anomaly_scores.csv"
             t[["trip_id", "if_score", "lof_score", "cluster", "ml_votes", *IF_FEATURES]].to_csv(path, index=False)
             mlflow.log_artifact(str(path))
+        print(f"mlflow: logged run {mlflow.active_run().info.run_id[:8]} to {uri}")

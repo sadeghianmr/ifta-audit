@@ -1,49 +1,49 @@
-place,province,aliases,source
-Abbotsford,BC,,manual list from the evidence; verify against NRCan CGNDB
-Acheson,AB,,manual list from the evidence; verify against NRCan CGNDB
-Agassiz,BC,,manual list from the evidence; verify against NRCan CGNDB
-Barrie,ON,,manual list from the evidence; verify against NRCan CGNDB
-Barriere,BC,,manual list from the evidence; verify against NRCan CGNDB
-Brandon,MB,,manual list from the evidence; verify against NRCan CGNDB
-Brooks,AB,,manual list from the evidence; verify against NRCan CGNDB
-Burnaby,BC,,manual list from the evidence; verify against NRCan CGNDB
-Caledon,ON,,manual list from the evidence; verify against NRCan CGNDB
-Calgary,AB,,manual list from the evidence; verify against NRCan CGNDB
-Chetwynd,BC,,manual list from the evidence; verify against NRCan CGNDB
-Clairmont,AB,,manual list from the evidence; verify against NRCan CGNDB
-Coldstream,BC,,manual list from the evidence; verify against NRCan CGNDB
-Consort,AB,,manual list from the evidence; verify against NRCan CGNDB
-Dawson Creek,BC,,manual list from the evidence; verify against NRCan CGNDB
-Edmonton,AB,Edm,manual list from the evidence; verify against NRCan CGNDB
-Fort Saskatchewan,AB,Fort Sask,manual list from the evidence; verify against NRCan CGNDB
-Fort St. John,BC,FSJ;Fort St John,manual list from the evidence; verify against NRCan CGNDB
-Fox Creek,AB,,manual list from the evidence; verify against NRCan CGNDB
-Grande Prairie,AB,GP,manual list from the evidence; verify against NRCan CGNDB
-Hanna,AB,,manual list from the evidence; verify against NRCan CGNDB
-Hinton,AB,,manual list from the evidence; verify against NRCan CGNDB
-Hope,BC,,manual list from the evidence; verify against NRCan CGNDB
-Jasper,AB,,manual list from the evidence; verify against NRCan CGNDB
-Kamloops,BC,,manual list from the evidence; verify against NRCan CGNDB
-Kelowna,BC,,manual list from the evidence; verify against NRCan CGNDB
-Kingston,ON,,manual list from the evidence; verify against NRCan CGNDB
-Lacombe,AB,,manual list from the evidence; verify against NRCan CGNDB
-Langley,BC,,manual list from the evidence; verify against NRCan CGNDB
-Manning,AB,,manual list from the evidence; verify against NRCan CGNDB
-Nisku,AB,,manual list from the evidence; verify against NRCan CGNDB
-Prince Albert,SK,,manual list from the evidence; verify against NRCan CGNDB
-Prince George,BC,PG,manual list from the evidence; verify against NRCan CGNDB
-Red Deer,AB,,manual list from the evidence; verify against NRCan CGNDB
-Regina,SK,,manual list from the evidence; verify against NRCan CGNDB
-Saskatoon,SK,,manual list from the evidence; verify against NRCan CGNDB
-Spruce Grove,AB,,manual list from the evidence; verify against NRCan CGNDB
-Sudbury,ON,Greater Sudbury,manual list from the evidence; verify against NRCan CGNDB
-Surrey,BC,,manual list from the evidence; verify against NRCan CGNDB
-Thunder Bay,ON,,manual list from the evidence; verify against NRCan CGNDB
-Valemount,BC,,manual list from the evidence; verify against NRCan CGNDB
-Valleyview,AB,,manual list from the evidence; verify against NRCan CGNDB
-Vermilion,AB,,manual list from the evidence; verify against NRCan CGNDB
-Wainwright,AB,,manual list from the evidence; verify against NRCan CGNDB
-Whitecourt,AB,,manual list from the evidence; verify against NRCan CGNDB
-Williams Lake,BC,,manual list from the evidence; verify against NRCan CGNDB
-Willowdale,ON,,manual list from the evidence; verify against NRCan CGNDB
-Winnipeg,MB,,manual list from the evidence; verify against NRCan CGNDB
+place,province,lat,lon,aliases,source
+Abbotsford,BC,49.05,-122.31,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Acheson,AB,53.55,-113.76,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Agassiz,BC,49.24,-121.76,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Barrie,ON,44.39,-79.69,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Barriere,BC,51.18,-120.13,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Brandon,MB,49.85,-99.95,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Brooks,AB,50.56,-111.9,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Burnaby,BC,49.25,-122.98,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Caledon,ON,43.87,-79.86,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Calgary,AB,51.05,-114.07,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Chetwynd,BC,55.7,-121.63,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Clairmont,AB,55.26,-118.79,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Coldstream,BC,50.22,-119.24,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Consort,AB,52.01,-110.77,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Dawson Creek,BC,55.76,-120.24,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Edmonton,AB,53.55,-113.49,Edm,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Fort Saskatchewan,AB,53.71,-113.21,Fort Sask,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Fort St. John,BC,56.25,-120.85,FSJ;Fort St John,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Fox Creek,AB,54.4,-116.81,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Grande Prairie,AB,55.17,-118.79,GP,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Hanna,AB,51.64,-111.94,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Hinton,AB,53.4,-117.57,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Hope,BC,49.38,-121.44,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Jasper,AB,52.87,-118.08,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Kamloops,BC,50.67,-120.33,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Kelowna,BC,49.89,-119.5,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Kingston,ON,44.23,-76.49,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Lacombe,AB,52.47,-113.73,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Langley,BC,49.1,-122.66,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Manning,AB,56.92,-117.62,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Nisku,AB,53.33,-113.53,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Prince Albert,SK,53.2,-105.75,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Prince George,BC,53.92,-122.75,PG,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Red Deer,AB,52.27,-113.81,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Regina,SK,50.45,-104.61,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Saskatoon,SK,52.13,-106.67,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Spruce Grove,AB,53.54,-113.91,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Sudbury,ON,46.49,-80.99,Greater Sudbury,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Surrey,BC,49.19,-122.85,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Thunder Bay,ON,48.38,-89.25,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Valemount,BC,52.83,-119.26,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Valleyview,AB,55.07,-117.29,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Vermilion,AB,53.35,-110.85,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Wainwright,AB,52.84,-110.86,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Whitecourt,AB,54.14,-115.68,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Williams Lake,BC,52.13,-122.14,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Willowdale,ON,43.77,-79.41,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB
+Winnipeg,MB,49.9,-97.14,,names from the evidence; coordinates approximate (town centre); verify against NRCan CGNDB

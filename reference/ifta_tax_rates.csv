@@ -1,0 +1,5 @@
+jurisdiction,quarter,fuel,rate_cad_per_litre,source,retrieved
+AB,2022Q1,diesel,0.1300,IFTA tax matrix 1Q2022 (iftach.org); matrix lists US$/gal 0.3803 which converts to 0.13 CAD/L,2026-11-26
+BC,2022Q1,diesel,0.2671,IFTA tax matrix 1Q2022 (iftach.org); matrix lists US$/gal 0.7812 which converts to 0.2671 CAD/L,2026-11-26
+AB,2022Q2,diesel,0.0000,IFTA tax matrix 2Q2022 (iftach.org); Alberta suspended fuel tax collection from 2022-04-01,2026-11-26
+BC,2022Q2,diesel,0.2801,IFTA tax matrix 2Q2022 (iftach.org),2026-11-26

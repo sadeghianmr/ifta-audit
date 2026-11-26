@@ -10,9 +10,10 @@ from ifta_audit.extract.spreadsheet import run_spreadsheets
 from ifta_audit.extract.textract import MissingExtraction, make_client, run_textract
 from ifta_audit.ingest import ingest, load_manifest
 from ifta_audit.silver.build import build_silver
+from ifta_audit.gold.build import build_gold
 from ifta_audit.storage import aws_session, get_store
 
-STEPS = ["ingest", "extract", "silver"]
+STEPS = ["ingest", "extract", "silver", "gold"]
 
 
 def main() -> None:
@@ -51,6 +52,10 @@ def main() -> None:
     if "silver" in steps:
         counts = build_silver(store, run_id)
         print("silver: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
+
+    if "gold" in steps:
+        counts = build_gold(store, run_id)
+        print("gold: " + ", ".join(f"{k}={v}" for k, v in counts.items()))
 
 
 if __name__ == "__main__":

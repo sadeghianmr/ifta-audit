@@ -1,0 +1,1121 @@
+{
+ "doc_id": "distance_log_1",
+ "source_key": "raw/Distance_log_1.xlsx",
+ "source_sha256": "685d2704f0bb70bb211bb955df8b1e9ce273f1d230442c165cdc183bbb65cf3c",
+ "sheets": [
+  {
+   "sheet": "commercial_driving_log_ifta_odo",
+   "max_row": 22,
+   "max_column": 7,
+   "cells": [
+    {
+     "cell": "A1",
+     "row": 1,
+     "column": "A",
+     "value": "Origin",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B1",
+     "row": 1,
+     "column": "B",
+     "value": "Destination",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C1",
+     "row": 1,
+     "column": "C",
+     "value": "Start_Odometer",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "D1",
+     "row": 1,
+     "column": "D",
+     "value": "End_Odometer",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "E1",
+     "row": 1,
+     "column": "E",
+     "value": "Distance_km",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "F1",
+     "row": 1,
+     "column": "F",
+     "value": "Date",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "A2",
+     "row": 2,
+     "column": "A",
+     "value": "Brandon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B2",
+     "row": 2,
+     "column": "B",
+     "value": "Saskatoon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C2",
+     "row": 2,
+     "column": "C",
+     "value": 100000,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D2",
+     "row": 2,
+     "column": "D",
+     "value": 100659,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "E2",
+     "row": 2,
+     "column": "E",
+     "value": 659,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A3",
+     "row": 3,
+     "column": "A",
+     "value": "Winnipeg",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B3",
+     "row": 3,
+     "column": "B",
+     "value": "Brandon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C3",
+     "row": 3,
+     "column": "C",
+     "value": 62845,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D3",
+     "row": 3,
+     "column": "D",
+     "value": 63060,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E3",
+     "row": 3,
+     "column": "E",
+     "value": 215,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F3",
+     "row": 3,
+     "column": "F",
+     "value": "2025-11-30T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A4",
+     "row": 4,
+     "column": "A",
+     "value": "Edmonton",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B4",
+     "row": 4,
+     "column": "B",
+     "value": "Kelowna",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C4",
+     "row": 4,
+     "column": "C",
+     "value": 92604,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D4",
+     "row": 4,
+     "column": "D",
+     "value": 93179,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E4",
+     "row": 4,
+     "column": "E",
+     "value": 575,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F4",
+     "row": 4,
+     "column": "F",
+     "value": "03-06-2016",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A5",
+     "row": 5,
+     "column": "A",
+     "value": "Lankey ",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B5",
+     "row": 5,
+     "column": "B",
+     "value": "Burnaby",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C5",
+     "row": 5,
+     "column": "C",
+     "value": 41908,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D5",
+     "row": 5,
+     "column": "D",
+     "value": 41938,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E5",
+     "row": 5,
+     "column": "E",
+     "value": 30,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F5",
+     "row": 5,
+     "column": "F",
+     "value": "2020-08-23T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A6",
+     "row": 6,
+     "column": "A",
+     "value": "Brandon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B6",
+     "row": 6,
+     "column": "B",
+     "value": "Barrie",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C6",
+     "row": 6,
+     "column": "C",
+     "value": 128412,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D6",
+     "row": 6,
+     "column": "D",
+     "value": 130112,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E6",
+     "row": 6,
+     "column": "E",
+     "value": 1700,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "A7",
+     "row": 7,
+     "column": "A",
+     "value": "Willowdale",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B7",
+     "row": 7,
+     "column": "B",
+     "value": "Caledon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C7",
+     "row": 7,
+     "column": "C",
+     "value": 78955,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D7",
+     "row": 7,
+     "column": "D",
+     "value": 79035,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E7",
+     "row": 7,
+     "column": "E",
+     "value": 80,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F7",
+     "row": 7,
+     "column": "F",
+     "value": "2023-06-21T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A8",
+     "row": 8,
+     "column": "A",
+     "value": "Kelowna",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B8",
+     "row": 8,
+     "column": "B",
+     "value": "Langley",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C8",
+     "row": 8,
+     "column": "C",
+     "value": 247330,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D8",
+     "row": 8,
+     "column": "D",
+     "value": 247720,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E8",
+     "row": 8,
+     "column": "E",
+     "value": 390,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F8",
+     "row": 8,
+     "column": "F",
+     "value": "Jan 7 2023",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A9",
+     "row": 9,
+     "column": "A",
+     "value": "Red Deer",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B9",
+     "row": 9,
+     "column": "B",
+     "value": "Regina",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C9",
+     "row": 9,
+     "column": "C",
+     "value": 104148,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D9",
+     "row": 9,
+     "column": "D",
+     "value": 104938,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "E9",
+     "row": 9,
+     "column": "E",
+     "value": 790,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A10",
+     "row": 10,
+     "column": "A",
+     "value": "Regina",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B10",
+     "row": 10,
+     "column": "B",
+     "value": "Winnipeg",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C10",
+     "row": 10,
+     "column": "C",
+     "value": 104938,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D10",
+     "row": 10,
+     "column": "D",
+     "value": 105510,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "E10",
+     "row": 10,
+     "column": "E",
+     "value": 572,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A11",
+     "row": 11,
+     "column": "A",
+     "value": "Barrie, ON",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B11",
+     "row": 11,
+     "column": "B",
+     "value": "Willowdale, ON",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C11",
+     "row": 11,
+     "column": "C",
+     "value": 211390,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D11",
+     "row": 11,
+     "column": "D",
+     "value": 211480,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E11",
+     "row": 11,
+     "column": "E",
+     "value": 90,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F11",
+     "row": 11,
+     "column": "F",
+     "value": "2021-05-08T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A12",
+     "row": 12,
+     "column": "A",
+     "value": "Thunder Bay",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B12",
+     "row": 12,
+     "column": "B",
+     "value": "Kingston",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C12",
+     "row": 12,
+     "column": "C",
+     "value": 106212,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D12",
+     "row": 12,
+     "column": "D",
+     "value": 106837,
+     "formula": "=106212+625",
+     "data_type": "f",
+     "number_format": "General"
+    },
+    {
+     "cell": "E12",
+     "row": 12,
+     "column": "E",
+     "value": 1625,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A13",
+     "row": 13,
+     "column": "A",
+     "value": "Red Deer, AB",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B13",
+     "row": 13,
+     "column": "B",
+     "value": "Edmonton, AB",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C13",
+     "row": 13,
+     "column": "C",
+     "value": 156742,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D13",
+     "row": 13,
+     "column": "D",
+     "value": 156887,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E13",
+     "row": 13,
+     "column": "E",
+     "value": 145,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F13",
+     "row": 13,
+     "column": "F",
+     "value": "2024-04-11T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A14",
+     "row": 14,
+     "column": "A",
+     "value": "Sudbury",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B14",
+     "row": 14,
+     "column": "B",
+     "value": "Thunder Bay",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C14",
+     "row": 14,
+     "column": "C",
+     "value": 107470,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D14",
+     "row": 14,
+     "column": "D",
+     "value": 108471,
+     "formula": "=C14+E14",
+     "data_type": "f",
+     "number_format": "General"
+    },
+    {
+     "cell": "E14",
+     "row": 14,
+     "column": "E",
+     "value": 1001,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A15",
+     "row": 15,
+     "column": "A",
+     "value": "Thunder Bay",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B15",
+     "row": 15,
+     "column": "B",
+     "value": "Brandon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C15",
+     "row": 15,
+     "column": "C",
+     "value": 108471,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D15",
+     "row": 15,
+     "column": "D",
+     "value": 109615,
+     "formula": "=C15+1144",
+     "data_type": "f",
+     "number_format": "General"
+    },
+    {
+     "cell": "E15",
+     "row": 15,
+     "column": "E",
+     "value": 1144,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A16",
+     "row": 16,
+     "column": "A",
+     "value": "Brandon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B16",
+     "row": 16,
+     "column": "B",
+     "value": "Prince Albert",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C16",
+     "row": 16,
+     "column": "C",
+     "value": 109615,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D16",
+     "row": 16,
+     "column": "D",
+     "value": 110274,
+     "formula": "=C16+659",
+     "data_type": "f",
+     "number_format": "General"
+    },
+    {
+     "cell": "E16",
+     "row": 16,
+     "column": "E",
+     "value": 659,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A17",
+     "row": 17,
+     "column": "A",
+     "value": "Prince Albert",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B17",
+     "row": 17,
+     "column": "B",
+     "value": "Edmonton",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C17",
+     "row": 17,
+     "column": "C",
+     "value": 110274,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "D17",
+     "row": 17,
+     "column": "D",
+     "value": 110840,
+     "formula": "=C17+566",
+     "data_type": "f",
+     "number_format": "General"
+    },
+    {
+     "cell": "E17",
+     "row": 17,
+     "column": "E",
+     "value": 566,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "A18",
+     "row": 18,
+     "column": "A",
+     "value": "Caledon",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B18",
+     "row": 18,
+     "column": "B",
+     "value": "Red Deer",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C18",
+     "row": 18,
+     "column": "C",
+     "value": 305118,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D18",
+     "row": 18,
+     "column": "D",
+     "value": 308368,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E18",
+     "row": 18,
+     "column": "E",
+     "value": 3250,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "F18",
+     "row": 18,
+     "column": "F",
+     "value": "2016-03-16T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A19",
+     "row": 19,
+     "column": "A",
+     "value": "Langley",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B19",
+     "row": 19,
+     "column": "B",
+     "value": "Burnaby",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C19",
+     "row": 19,
+     "column": "C",
+     "value": 41908,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D19",
+     "row": 19,
+     "column": "D",
+     "value": 41938,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E19",
+     "row": 19,
+     "column": "E",
+     "value": 30,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F19",
+     "row": 19,
+     "column": "F",
+     "value": "2016-05-04T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A20",
+     "row": 20,
+     "column": "A",
+     "value": "Burnaby",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B20",
+     "row": 20,
+     "column": "B",
+     "value": "Lankey",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C20",
+     "row": 20,
+     "column": "C",
+     "value": 189560,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D20",
+     "row": 20,
+     "column": "D",
+     "value": 189645,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E20",
+     "row": 20,
+     "column": "E",
+     "value": 85,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F20",
+     "row": 20,
+     "column": "F",
+     "value": "2016-04-30T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "mm-dd-yy"
+    },
+    {
+     "cell": "A21",
+     "row": 21,
+     "column": "A",
+     "value": "Brooks",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B21",
+     "row": 21,
+     "column": "B",
+     "value": "Edmanton, AB",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C21",
+     "row": 21,
+     "column": "C",
+     "value": 125420,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D21",
+     "row": 21,
+     "column": "D",
+     "value": 125918,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E21",
+     "row": 21,
+     "column": "E",
+     "value": 450,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F21",
+     "row": 21,
+     "column": "F",
+     "value": "10-08-2022",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "A22",
+     "row": 22,
+     "column": "A",
+     "value": "Consart, AB",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "B22",
+     "row": 22,
+     "column": "B",
+     "value": "Kamloops, BC",
+     "formula": null,
+     "data_type": "s",
+     "number_format": "General"
+    },
+    {
+     "cell": "C22",
+     "row": 22,
+     "column": "C",
+     "value": 285000,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "D22",
+     "row": 22,
+     "column": "D",
+     "value": 285990,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "#,##0"
+    },
+    {
+     "cell": "E22",
+     "row": 22,
+     "column": "E",
+     "value": 990,
+     "formula": null,
+     "data_type": "n",
+     "number_format": "General"
+    },
+    {
+     "cell": "F22",
+     "row": 22,
+     "column": "F",
+     "value": "2022-08-15T00:00:00",
+     "formula": null,
+     "data_type": "d",
+     "number_format": "d-mmm-yy"
+    }
+   ]
+  }
+ ]
+}

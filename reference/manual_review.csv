@@ -1,0 +1,21 @@
+doc_id,trip_date,field,code,category,severity,observation,register_ref,source
+distance_log_2,2022-01-21,fuel_bc,HANDWRITTEN_ENTRY,EXT,medium,BC fuel 345 is written by hand; the rest of the row is typed,L2-05,visual review of scan 2026-11-26
+distance_log_2,2022-02-07,fuel_ab,HANDWRITTEN_ENTRY,EXT,medium,AB fuel 550 is written by hand; the rest of the row is typed,L2-05,visual review of scan 2026-11-26
+distance_log_2,2022-04-04,fuel_ab,OVERWRITTEN_VALUE,EXT,high,AB fuel was overwritten by hand and reads as either 963 or 463,L2-04,visual review of scan 2026-11-26
+distance_log_2,2022-01-02,start_odometer,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer (first reading of the period),L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-02-06,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-02-07,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-02-08,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-03-28,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-03-29,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-03-30,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-03-31,end_odometer,REVIEWER_MARK,CTX,info,"Highlighted, with red ink ""to F1"" next to the closing odometer",L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-04-01,start_odometer,REVIEWER_MARK,CTX,info,"Highlighted, with red ink ""to F1"" above the opening odometer",L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-04-24,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-04-25,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-04-26,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-06-07,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-06-08,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-06-09,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-06-10,row,REVIEWER_MARK,CTX,info,Highlighted by an earlier reviewer,L2-06,visual review of scan 2026-11-26
+distance_log_2,2022-06-30,end_odometer,REVIEWER_MARK,CTX,info,"Highlighted, with red ink ""to F1"" below the closing odometer",L2-06,visual review of scan 2026-11-26

@@ -41,7 +41,7 @@ def parse_trip_spreadsheet(payload: dict, date_convention: str | None) -> tuple[
             cells = rows[row_no]
             rid = f"{doc_id}:r{row_no:02d}"
             trip = {
-                "trip_id": rid, "doc_id": doc_id, "source_type": "typed_spreadsheet",
+                "trip_id": rid, "doc_id": doc_id, "source_doc": doc_id, "source_type": "typed_spreadsheet",
                 "page": None, "row": row_no, "vehicle_id": None,
             }
 

@@ -12,6 +12,8 @@ from ..ingest import load_manifest
 from ..storage import Store
 from .checks import check_transactions, check_trips
 from .receipts import parse_receipt
+from .review import apply_manual_review
+from .trip_sheet import mark_duplicate_pages, page_order_flag, parse_trip_sheet_page
 from .trip_spreadsheet import parse_trip_spreadsheet
 
 TABLES = ("trips", "transactions", "field_values", "dq_flags")
@@ -33,6 +35,13 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
             trips += t
             fields += f
             flags += fl
+        elif doc.kind == "log_page" and not doc.duplicate_of:
+            payload = json.loads(store.read_bytes(textract.output_key(doc, textract.TABLES)))
+            t, f, fl = parse_trip_sheet_page(payload, doc.position, doc.parent_id,
+                                             DATE_CONVENTIONS.get(doc.parent_id))
+            trips += t
+            fields += f
+            flags += fl
         elif doc.kind == "receipt_image" and not doc.duplicate_of:
             payload = json.loads(store.read_bytes(textract.output_key(doc, textract.EXPENSE)))
             t, f, fl = parse_receipt(payload, doc.alt_text)
@@ -40,6 +49,11 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
             fields += f
             flags += fl
 
+    sheets = [t for t in trips if t["source_type"] == "scanned_form"]
+    flags += mark_duplicate_pages(sheets)
+    for source_doc in sorted({t["source_doc"] for t in sheets}):
+        flags += page_order_flag([t for t in sheets if t["source_doc"] == source_doc], source_doc)
+    flags += apply_manual_review(trips)
     flags += check_trips(trips)
     flags += check_transactions(txns)
 

@@ -17,6 +17,10 @@ def _num(x):
 
 def check_trips(trips: list[dict]) -> list[Flag]:
     flags = []
+    ends = defaultdict(set)
+    for t in trips:
+        if _num(t.get("end_odometer")) is not None:
+            ends[t.get("source_doc", t["doc_id"])].add(t["end_odometer"])
     for t in trips:
         rid = t["trip_id"]
         start, end, dist = _num(t.get("start_odometer")), _num(t.get("end_odometer")), _num(t.get("distance_km"))
@@ -31,7 +35,8 @@ def check_trips(trips: list[dict]) -> list[Flag]:
                 flags.append(Flag(rid, "ODOMETER_DISTANCE_MISMATCH", "EXT", "high",
                                   f"Odometer moved {moved:,.0f} km but the distance column says {dist:,.0f} km.",
                                   "distance_km", f"difference {dist - moved:+,.0f} km", "L1-06/L1-07"))
-        if start is not None and start % 1000 == 0:
+        # a round reading is only suspicious when it doesn't simply continue the previous trip
+        if start is not None and start % 1000 == 0 and start not in ends.get(t.get("source_doc", t["doc_id"]), set()):
             flags.append(Flag(rid, "ROUND_ODOMETER", "BUS", "low",
                               f"Start odometer is a round number ({start:,.0f}); may be estimated, not read.",
                               "start_odometer", None, "L1-14"))
@@ -47,8 +52,8 @@ def check_trips(trips: list[dict]) -> list[Flag]:
     seen = defaultdict(list)
     for t in trips:
         start, end = _num(t.get("start_odometer")), _num(t.get("end_odometer"))
-        if start is not None and end is not None:
-            seen[(t["doc_id"], start, end)].append(t)
+        if start is not None and end is not None and not t.get("duplicate_of"):
+            seen[(t.get("source_doc", t["doc_id"]), start, end)].append(t)
     for (_, start, end), group in seen.items():
         if len(group) < 2:
             continue
@@ -61,7 +66,7 @@ def check_trips(trips: list[dict]) -> list[Flag]:
 
     by_doc = defaultdict(list)
     for t in trips:
-        by_doc[t["doc_id"]].append(t)
+        by_doc[t.get("source_doc", t["doc_id"])].append(t)
     for doc_id, group in by_doc.items():
         if all(not t.get("vehicle_id") for t in group):
             flags.append(Flag(doc_id, "NO_VEHICLE_ID", "EXT", "medium",

@@ -8,6 +8,10 @@ PROJECT = "ifta-audit"
 ZONES = ("raw", "bronze", "silver", "gold")
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
+# How ambiguous numeric dates (03-06-2016) are read, per source document. Log 1's two text
+# dates only line up with their fuel receipts when read day first (receipts #1 and #11).
+DATE_CONVENTIONS = {"distance_log_1": "day_first", "distance_log_2": "day_first"}
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -30,7 +34,8 @@ def load_settings(mode: str | None = None) -> Settings:
     return Settings(
         mode=mode,
         region=os.getenv("AWS_REGION", "us-east-2"),
-        profile=os.getenv("AWS_PROFILE", PROJECT),
+        # exported credentials (aws configure export-credentials) take precedence over the profile
+        profile=None if os.getenv("AWS_ACCESS_KEY_ID") else os.getenv("AWS_PROFILE", PROJECT),
         bucket=bucket,
         data_root=Path(os.getenv("IFTA_DATA_ROOT", REPO_ROOT / "data")),
     )

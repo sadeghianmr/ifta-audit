@@ -349,6 +349,13 @@ def parse_receipt(payload: dict, doc_alt_text: str | None) -> tuple[list[dict], 
         flags.append(Flag(rid, "PLACE_SPELLING", "EXT", "low",
                           f"City printed or read as \"{city_raw}\", matched to {place.place}, {place.province}.",
                           "city", f"match score {place.score}", "FI-14"))
+    # never change a value silently: a reshaped postal code is flagged and its raw text kept
+    pc = chosen.get("postal_code")
+    if pc and re.sub(r"\s", "", pc.raw).upper() != re.sub(r"\s", "", str(pc.value)):
+        flags.append(Flag(rid, "POSTAL_CODE_RESHAPED", "EXT", "low",
+                          f"Postal code read as \"{pc.raw.strip()}\" and reshaped to {pc.value}: letters in digit "
+                          f"positions were read as digits. Check it against the image.",
+                          "postal_code", f"raw \"{pc.raw.strip()}\"", "FI-14"))
 
     # IFTA receipts must show litres, which "Pre-Auth" and "Prepay" slips may not
     if re.search(r"PRE-?\s?AUTH", x.text, re.I):

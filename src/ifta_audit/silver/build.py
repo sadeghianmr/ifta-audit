@@ -14,6 +14,7 @@ from .checks import check_transactions, check_trips
 from .confidence import score_records
 from .receipts import parse_receipt
 from .review import apply_manual_review
+from .schema import DQ_FLAGS, FIELD_VALUES, TRANSACTIONS, TRIPS, conform
 from .trip_sheet import mark_duplicate_pages, page_order_flag, parse_trip_sheet_page
 from .trip_spreadsheet import parse_trip_spreadsheet
 
@@ -59,11 +60,12 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
     flags += check_transactions(txns)
     score_records(trips, txns, fields, flags)
 
-    trips_df = pd.DataFrame(trips)
-    txns_df = pd.DataFrame(txns)
-    fields_df = pd.DataFrame([asdict(f) for f in fields])
-    flags_df = pd.DataFrame([asdict(f) for f in flags])
+    trips_df = conform(trips, TRIPS)
+    txns_df = conform(txns, TRANSACTIONS)
+    fields_df = conform([asdict(f) for f in fields], FIELD_VALUES)
+    flags_df = pd.DataFrame([asdict(f) for f in flags], columns=[c for c in DQ_FLAGS if c != "flag_id"])
     flags_df.insert(0, "flag_id", flags_df["record_id"] + ":" + flags_df["code"] + ":" + flags_df["field"].fillna(""))
+    flags_df = conform(flags_df, DQ_FLAGS)
     for df in (trips_df, txns_df, fields_df, flags_df):
         df["run_id"] = run_id
 

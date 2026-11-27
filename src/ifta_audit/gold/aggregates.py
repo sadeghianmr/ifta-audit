@@ -8,6 +8,9 @@ from .reference import tax_rates
 def trends(trips: pd.DataFrame) -> pd.DataFrame:
     """Daily, weekly and monthly distance and fuel for the trip-sheet vehicle."""
     s = trips[(trips.source_type == "scanned_form") & trips.trip_date.notna()].copy()
+    if s.empty:
+        return pd.DataFrame(columns=["source_doc", "grain", "period", "trips", "km", "km_bc", "fuel_ab", "fuel_bc",
+                                     "fuel", "l_per_100km", "bc_share_km", "bc_share_fuel"])
     s["day"] = pd.to_datetime(s.trip_date)
     s["fuel_bc"] = s["fuel_bc"].fillna(0)
     s["fuel_ab"] = s["fuel_ab"].fillna(0)
@@ -37,6 +40,11 @@ def ifta_quarters(trips: pd.DataFrame) -> pd.DataFrame:
     flagged PROVINCE_SPLIT_IMPLAUSIBLE; everything else is as logged.
     """
     s = trips[(trips.source_type == "scanned_form") & trips.quarter.notna()].copy()
+    if s.empty:
+        return pd.DataFrame(columns=["source_doc", "quarter", "trips", "km", "fuel_l", "l_per_100km", "rate_ab",
+                                     "rate_bc", "fuel_bought_ab", "fuel_bought_bc", "km_bc_logged", "tax_bc_logged",
+                                     "tax_ab_logged", "km_bc_est", "tax_bc_est", "tax_ab_est", "bc_tax_understated",
+                                     "net_tax_understated"])
     for c in ["km_ab", "km_bc", "fuel_ab", "fuel_bc"]:
         s[c] = s[c].fillna(0)
     flagged = s["split_flagged"].fillna(False).astype(bool)

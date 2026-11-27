@@ -5,6 +5,7 @@ from io import BytesIO
 
 import pandas as pd
 
+from ..silver.schema import TRANSACTIONS, TRIPS, conform
 from ..storage import Store
 from .aggregates import ifta_quarters, trends
 from .features import (add_daily_features, add_fuel_features, add_route_features, add_sequence_features,
@@ -12,6 +13,33 @@ from .features import (add_daily_features, add_fuel_features, add_route_features
 from .detect import ml_detection, monthly_economy, route_outliers
 from .reference import tax_rates
 from .risk import audit_priorities, build_cases, record_risk
+
+
+GOLD_TRIP_COLUMNS = [
+    "quarter", "route_options", "est_km", "km_vs_est", "est_km_bc", "est_km_ab", "bc_km_diff", "split_direction",
+    "split_flagged", "tax_impact_cad", "prev_trip_id", "odometer_gap_km", "km_that_day", "fuel_litres",
+    "km_since_last_fill", "fuel_nearby_sheet", "fuel_nearby", "matched_txn_ids", "year",
+]
+GOLD_TXN_COLUMNS = [
+    "matched_trip_id", "match_rule", "nearest_trip_id", "nearest_trip_days", "km_from_route", "cost_per_km",
+    "fuel_coverage_of_trip", "year",
+]
+GOLD_NUMERIC = ["route_options", "est_km", "km_vs_est", "est_km_bc", "est_km_ab", "bc_km_diff", "tax_impact_cad",
+                "odometer_gap_km", "km_that_day", "fuel_litres", "km_since_last_fill", "nearest_trip_days",
+                "km_from_route", "cost_per_km", "fuel_coverage_of_trip"]
+
+
+def _numeric(df: pd.DataFrame) -> pd.DataFrame:
+    for c in GOLD_NUMERIC:
+        if c in df:
+            df[c] = pd.to_numeric(df[c], errors="coerce").astype("float64")
+    return df
+
+
+ML_COLUMNS = ["route_key", "bc_share", "route_z_distance", "route_z_bc_share", "split_gap_share",
+              "fuel_per_km_since_fill", "if_score", "if_outlier", "lof_score", "lof_outlier", "cluster",
+              "cluster_label", "cluster_distance", "kmeans_outlier", "ml_votes", "anomaly_score", "anomaly_outlier"]
+MIN_TRIPS_FOR_ML = 20
 
 
 def read(store: Store, zone: str, name: str) -> pd.DataFrame:
@@ -52,7 +80,7 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
     flags += vehicles_in_log(trips)
 
     split_flagged = {f.record_id for f in flags if f.code == "PROVINCE_SPLIT_IMPLAUSIBLE"}
-    trips_df = pd.DataFrame(trips)
+    trips_df = _numeric(conform(trips, TRIPS + GOLD_TRIP_COLUMNS))
     trips_df["split_flagged"] = trips_df.trip_id.isin(split_flagged)
     trips_df["matched_txn_ids"] = trips_df.get("matched_txn_ids", pd.Series(dtype=object)).apply(
         lambda v: "; ".join(v) if isinstance(v, list) else None)
@@ -70,20 +98,21 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
 
     trend_df = trends(trips_df)
     sheet = trips_df[trips_df.source_type == "scanned_form"].copy()
-    rule_flagged = {f.record_id for f in flags}
-    sheet["rule_flagged"] = sheet.trip_id.isin(rule_flagged)
-    flags += route_outliers(sheet)
-    flags += monthly_economy(trend_df)
-    ml_flags, clusters = ml_detection(sheet, run_id)
-    flags += ml_flags
-    cols = ["trip_id", "route_key", "bc_share", "route_z_distance", "route_z_bc_share", "split_gap_share",
-            "fuel_per_km_since_fill", "if_score", "if_outlier", "lof_score", "lof_outlier", "cluster",
-            "cluster_label", "cluster_distance", "kmeans_outlier", "ml_votes", "anomaly_score", "anomaly_outlier"]
-    trips_df = trips_df.merge(sheet[cols], on="trip_id", how="left")
+    clusters = pd.DataFrame(columns=["cluster", "trips", "median_km", "median_bc_share", "median_fill_l", "outliers", "label"])
+    if len(sheet) >= MIN_TRIPS_FOR_ML:
+        sheet["rule_flagged"] = sheet.trip_id.isin({f.record_id for f in flags})
+        flags += route_outliers(sheet)
+        flags += monthly_economy(trend_df)
+        ml_flags, clusters = ml_detection(sheet, run_id)
+        flags += ml_flags
+        trips_df = trips_df.merge(sheet[["trip_id", *ML_COLUMNS]], on="trip_id", how="left")
+    else:
+        print(f"gold: {len(sheet)} trip-sheet trips, too few for the statistical and ML checks; skipped")
+        trips_df = trips_df.reindex(columns=[*trips_df.columns, *ML_COLUMNS])
 
     flags_df = pd.DataFrame([asdict(f) for f in flags])
     flags_df.insert(0, "flag_id", flags_df.record_id + ":" + flags_df.code + ":" + flags_df.field.fillna(""))
-    txns_df = pd.DataFrame(txns)
+    txns_df = _numeric(conform(txns, TRANSACTIONS + GOLD_TXN_COLUMNS))
     txns_df["year"] = txns_df.txn_date.str[:4]
     for df in (trips_df, txns_df, flags_df, quarters):
         df["run_id"] = run_id

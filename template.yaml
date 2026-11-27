@@ -263,6 +263,97 @@ Resources:
       Tags:
         - { Key: project, Value: ifta-audit }
 
+  # ---------- read-only access for reviewers ----------
+  # New-experience accounts block console passwords for IAM users, so reviewers get a link
+  # instead: the function assumes ReviewerRole and hands back a one-hour console session.
+
+  ReviewerLinkRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-reviewer-link-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: hand-out-reviewer-sessions
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/ifta-audit-reviewer-role
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  ReviewerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-reviewer-role
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { AWS: !GetAtt ReviewerLinkRole.Arn }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/ReadOnlyAccess          # see everything, change nothing
+      Policies:
+        - PolicyName: run-audit-queries-only
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: QueryInTheAuditWorkgroup
+                Effect: Allow
+                Action:
+                  - athena:StartQueryExecution
+                  - athena:StopQueryExecution
+                  - athena:GetQueryExecution
+                  - athena:GetQueryResults
+                  - athena:GetQueryResultsStream
+                  - athena:ListQueryExecutions
+                  - athena:GetWorkGroup
+                  - athena:ListNamedQueries
+                  - athena:GetNamedQuery
+                  - athena:BatchGetNamedQuery
+                Resource: !Sub arn:${AWS::Partition}:athena:${AWS::Region}:${AWS::AccountId}:workgroup/${AthenaWorkGroup}
+              - Sid: WriteQueryResultsOnly
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${EvidenceBucket.Arn}/athena-results/*
+              - Sid: UseTheEvidenceKey
+                Effect: Allow
+                Action: [ kms:Decrypt, kms:GenerateDataKey ]
+                Resource: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  ReviewerLinkFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ifta-audit-reviewer-link
+      Description: Turns the reviewer link into a one-hour read-only console session
+      CodeUri: aws/reviewer_link/
+      Handler: app.handler
+      Role: !GetAtt ReviewerLinkRole.Arn
+      MemorySize: 128
+      Timeout: 15
+      Environment:
+        Variables:
+          REVIEWER_ROLE_ARN: !GetAtt ReviewerRole.Arn
+          REVIEWER_LINK_KEY: !Select [ 2, !Split [ "/", !Ref AWS::StackId ] ]   # the stack's UUID, never shared outside the link
+      FunctionUrlConfig:
+        AuthType: NONE                      # the key in the link is the check
+
+  ReviewerLinkInvokePermission:
+    Type: AWS::Lambda::Permission           # function URLs created since Oct 2025 need this as well
+    Properties:
+      FunctionName: !Ref ReviewerLinkFunction
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
   # ---------- compute ----------
 
   IngestFunction:
@@ -540,3 +631,9 @@ Outputs:
     Value: !Ref GlueDatabase
   AthenaWorkGroup:
     Value: !Ref AthenaWorkGroup
+  ReviewerLink:
+    Description: Send this to reviewers. Each visit opens a one-hour read-only console session.
+    Value: !Sub
+      - "${Url}?key=${Key}"
+      - Url: !GetAtt ReviewerLinkFunctionUrl.FunctionUrl
+        Key: !Select [ 2, !Split [ "/", !Ref AWS::StackId ] ]

@@ -74,8 +74,13 @@ class S3Store:
 
 def aws_session(settings: Settings):
     import boto3
+    from botocore.exceptions import ProfileNotFound
 
-    return boto3.Session(profile_name=settings.profile, region_name=settings.region)
+    try:
+        return boto3.Session(profile_name=settings.profile, region_name=settings.region)
+    except ProfileNotFound:
+        # inside Lambda or Glue there is no named profile; the function's own role is used
+        return boto3.Session(region_name=settings.region)
 
 
 def get_store(settings: Settings) -> Store:

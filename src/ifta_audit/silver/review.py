@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import csv
 
-from ..config import REPO_ROOT
+from ..config import REFERENCE_DIR
 from .model import Flag
 
 
 def apply_manual_review(trips: list[dict]) -> list[Flag]:
     flags = []
-    with open(REPO_ROOT / "reference" / "manual_review.csv", newline="") as f:
+    with open(REFERENCE_DIR / "manual_review.csv", newline="") as f:
         notes = list(csv.DictReader(f))
     for n in notes:
         hits = [t for t in trips if t.get("source_doc") == n["doc_id"] and t.get("trip_date") == n["trip_date"]]

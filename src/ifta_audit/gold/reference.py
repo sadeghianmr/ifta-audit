@@ -7,9 +7,9 @@ from functools import lru_cache
 
 import yaml
 
-from ..config import REPO_ROOT
+from ..config import REFERENCE_DIR
 
-REF = REPO_ROOT / "reference"
+REF = REFERENCE_DIR
 EARTH_KM = 6371.0
 
 

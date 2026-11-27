@@ -1,0 +1,4 @@
+# Packages for the Lambda functions (SAM installs these when it builds src/).
+# boto3 is already in the Lambda runtime; pandas and scikit-learn run in Glue instead.
+pymupdf>=1.24
+openpyxl>=3.1

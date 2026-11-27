@@ -1,0 +1,542 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  ifta-audit: IFTA evidence pipeline. S3 (SSE-KMS) holds raw, bronze, silver and gold zones;
+  Lambda registers documents and calls Textract; Glue builds silver and gold; Step Functions
+  runs the steps when evidence lands in raw/; the Glue Data Catalog and Athena serve queries.
+
+Globals:
+  Function:
+    Runtime: python3.13
+    Architectures: [x86_64]
+    CodeUri: src/
+    Tags:
+      project: ifta-audit
+    Environment:
+      Variables:
+        IFTA_MODE: aws
+        IFTA_BUCKET: !Ref EvidenceBucket
+
+Resources:
+
+  # ---------- encryption and storage ----------
+
+  EvidenceKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: Encrypts every object in the ifta-audit bucket and the Athena results
+      EnableKeyRotation: true
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AccountManagesKeyThroughIam
+            Effect: Allow
+            Principal:
+              AWS: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:root
+            Action: kms:*
+            Resource: "*"
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  EvidenceKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/ifta-audit
+      TargetKeyId: !Ref EvidenceKey
+
+  EvidenceBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub ifta-audit-${AWS::AccountId}
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: aws:kms
+              KMSMasterKeyID: !GetAtt EvidenceKey.Arn
+            BucketKeyEnabled: true          # one data key per bucket session instead of per object: far fewer KMS calls
+      VersioningConfiguration:
+        Status: Enabled                     # an overwritten evidence file can always be recovered
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      NotificationConfiguration:
+        EventBridgeConfiguration:
+          EventBridgeEnabled: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-old-versions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+          - Id: expire-athena-results
+            Status: Enabled
+            Prefix: athena-results/
+            ExpirationInDays: 7
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  EvidenceBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref EvidenceBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyUnencryptedTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt EvidenceBucket.Arn
+              - !Sub ${EvidenceBucket.Arn}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  # ---------- one role per step, each limited to the zones it reads and writes ----------
+
+  IngestRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-ingest-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-raw-write-bronze
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition: { StringLike: { s3:prefix: [ "raw/*", "bronze/*" ] } }
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: [ !Sub "${EvidenceBucket.Arn}/raw/*", !Sub "${EvidenceBucket.Arn}/bronze/*" ]
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${EvidenceBucket.Arn}/bronze/*
+              - Effect: Allow
+                Action: [ kms:Decrypt, kms:GenerateDataKey ]
+                Resource: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  ExtractRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-extract-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: read-raw-bronze-write-bronze-textract
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition: { StringLike: { s3:prefix: [ "raw/*", "bronze/*" ] } }
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: [ !Sub "${EvidenceBucket.Arn}/raw/*", !Sub "${EvidenceBucket.Arn}/bronze/*" ]
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${EvidenceBucket.Arn}/bronze/*
+              - Effect: Allow
+                Action: [ textract:AnalyzeExpense, textract:AnalyzeDocument ]
+                Resource: "*"               # Textract has no resource-level permissions
+              - Effect: Allow
+                Action: [ kms:Decrypt, kms:GenerateDataKey ]
+                Resource: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  SilverJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-silver-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: glue.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: read-bronze-write-silver
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition: { StringLike: { s3:prefix: [ "code/*", "reference/*", "bronze/*", "silver/*" ] } }
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub ${EvidenceBucket.Arn}/code/*
+                  - !Sub ${EvidenceBucket.Arn}/reference/*
+                  - !Sub ${EvidenceBucket.Arn}/bronze/*
+                  - !Sub ${EvidenceBucket.Arn}/silver/*
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${EvidenceBucket.Arn}/silver/*
+              - Effect: Allow
+                Action: [ kms:Decrypt, kms:GenerateDataKey ]
+                Resource: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  GoldJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-gold-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: glue.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: read-silver-write-gold
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition: { StringLike: { s3:prefix: [ "code/*", "reference/*", "silver/*", "gold/*" ] } }
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource:
+                  - !Sub ${EvidenceBucket.Arn}/code/*
+                  - !Sub ${EvidenceBucket.Arn}/reference/*
+                  - !Sub ${EvidenceBucket.Arn}/silver/*
+                  - !Sub ${EvidenceBucket.Arn}/gold/*
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub ${EvidenceBucket.Arn}/gold/*
+              - Effect: Allow
+                Action: [ kms:Decrypt, kms:GenerateDataKey ]
+                Resource: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  CrawlerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ifta-audit-crawler-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: glue.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: read-silver-gold
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition: { StringLike: { s3:prefix: [ "silver/*", "gold/*" ] } }
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: [ !Sub "${EvidenceBucket.Arn}/silver/*", !Sub "${EvidenceBucket.Arn}/gold/*" ]
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  # ---------- compute ----------
+
+  IngestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ifta-audit-ingest
+      Description: Registers every evidence file, splits Word and PDF containers, records SHA-256 lineage
+      Handler: ifta_audit.handlers.ingest_handler
+      Role: !GetAtt IngestRole.Arn
+      MemorySize: 2048                      # rendering scanned pages at 300 dpi
+      Timeout: 300
+
+  ExtractFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ifta-audit-extract
+      Description: Calls Textract for documents without saved output and reads spreadsheets cell by cell
+      Handler: ifta_audit.handlers.extract_handler
+      Role: !GetAtt ExtractRole.Arn
+      MemorySize: 512
+      Timeout: 900
+
+  SilverJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: ifta-audit-silver
+      Description: Parses bronze into silver tables with quality flags and confidence
+      Role: !GetAtt SilverJobRole.Arn
+      GlueVersion: "5.0"
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      Timeout: 20
+      MaxRetries: 0
+      ExecutionProperty:
+        MaxConcurrentRuns: 1
+      Command:
+        Name: glueetl
+        PythonVersion: "3"
+        ScriptLocation: !Sub s3://${EvidenceBucket}/code/glue_job.py
+      DefaultArguments:
+        "--bucket": !Ref EvidenceBucket
+        "--step": silver
+        "--run_id": manual
+        "--extra-py-files": !Sub s3://${EvidenceBucket}/code/ifta_audit.zip
+        "--additional-python-modules": "rapidfuzz,PyYAML"
+        "--enable-continuous-cloudwatch-log": "true"
+      Tags:
+        project: ifta-audit
+
+  GoldJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: ifta-audit-gold
+      Description: Cross-source checks, features, anomaly models and audit priorities
+      Role: !GetAtt GoldJobRole.Arn
+      GlueVersion: "5.0"
+      WorkerType: G.1X
+      NumberOfWorkers: 2
+      Timeout: 20
+      MaxRetries: 0
+      ExecutionProperty:
+        MaxConcurrentRuns: 1
+      Command:
+        Name: glueetl
+        PythonVersion: "3"
+        ScriptLocation: !Sub s3://${EvidenceBucket}/code/glue_job.py
+      DefaultArguments:
+        "--bucket": !Ref EvidenceBucket
+        "--step": gold
+        "--run_id": manual
+        "--extra-py-files": !Sub s3://${EvidenceBucket}/code/ifta_audit.zip
+        "--additional-python-modules": "rapidfuzz,PyYAML,scikit-learn"
+        "--enable-continuous-cloudwatch-log": "true"
+      Tags:
+        project: ifta-audit
+
+  # ---------- orchestration ----------
+
+  Pipeline:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: ifta-audit-pipeline
+      DefinitionUri: statemachine/pipeline.asl.json
+      DefinitionSubstitutions:
+        IngestFunctionArn: !GetAtt IngestFunction.Arn
+        ExtractFunctionArn: !GetAtt ExtractFunction.Arn
+        SilverJobName: !Ref SilverJob
+        GoldJobName: !Ref GoldJob
+        SilverCrawlerName: !Ref SilverCrawler
+        GoldCrawlerName: !Ref GoldCrawler
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref IngestFunction }
+        - LambdaInvokePolicy: { FunctionName: !Ref ExtractFunction }
+        - Statement:
+            - Effect: Allow
+              Action: [ glue:StartJobRun, glue:GetJobRun, glue:GetJobRuns, glue:BatchStopJobRun ]
+              Resource:
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:job/${SilverJob}
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:job/${GoldJob}
+            - Effect: Allow
+              Action: glue:StartCrawler
+              Resource:
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:crawler/${SilverCrawler}
+                - !Sub arn:${AWS::Partition}:glue:${AWS::Region}:${AWS::AccountId}:crawler/${GoldCrawler}
+      Events:
+        EvidenceUploaded:
+          Type: EventBridgeRule
+          Properties:
+            Pattern:
+              source: [ aws.s3 ]
+              detail-type: [ Object Created ]
+              detail:
+                bucket:
+                  name: [ !Sub "ifta-audit-${AWS::AccountId}" ]
+                object:
+                  key: [ { prefix: raw/ } ]
+      Tags:
+        project: ifta-audit
+
+  # ---------- catalogue and queries ----------
+
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: ifta_audit
+        Description: Silver and gold tables of the IFTA evidence pipeline
+
+  SilverCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: ifta-audit-silver
+      Role: !GetAtt CrawlerRole.Arn
+      DatabaseName: !Ref GlueDatabase
+      TablePrefix: silver_
+      Targets:
+        S3Targets:
+          - Path: !Sub s3://${EvidenceBucket}/silver/
+      Configuration: '{"Version":1.0,"Grouping":{"TableLevelConfiguration":3}}'
+      SchemaChangePolicy:
+        UpdateBehavior: UPDATE_IN_DATABASE
+        DeleteBehavior: LOG
+      Tags:
+        project: ifta-audit
+
+  GoldCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: ifta-audit-gold
+      Role: !GetAtt CrawlerRole.Arn
+      DatabaseName: !Ref GlueDatabase
+      TablePrefix: gold_
+      Targets:
+        S3Targets:
+          - Path: !Sub s3://${EvidenceBucket}/gold/
+      Configuration: '{"Version":1.0,"Grouping":{"TableLevelConfiguration":3}}'
+      SchemaChangePolicy:
+        UpdateBehavior: UPDATE_IN_DATABASE
+        DeleteBehavior: LOG
+      Tags:
+        project: ifta-audit
+
+  AthenaWorkGroup:
+    Type: AWS::Athena::WorkGroup
+    Properties:
+      Name: ifta-audit
+      Description: Audit queries over the silver and gold tables
+      State: ENABLED
+      RecursiveDeleteOption: true
+      WorkGroupConfiguration:
+        EnforceWorkGroupConfiguration: true
+        PublishCloudWatchMetricsEnabled: true
+        BytesScannedCutoffPerQuery: 1073741824   # 1 GB per query, a guard against runaway scans
+        ResultConfiguration:
+          OutputLocation: !Sub s3://${EvidenceBucket}/athena-results/
+          EncryptionConfiguration:
+            EncryptionOption: SSE_KMS
+            KmsKey: !GetAtt EvidenceKey.Arn
+      Tags:
+        - { Key: project, Value: ifta-audit }
+
+  QueryAuditPriorities:
+    Type: AWS::Athena::NamedQuery
+    Properties:
+      Name: 1 audit priorities
+      Description: The top case for each kind of underpayment, strongest first
+      Database: !Ref GlueDatabase
+      WorkGroup: !Ref AthenaWorkGroup
+      QueryString: |
+        SELECT priority, mechanism, case_id, case_score, dollars_at_stake, also_case_id, findings
+        FROM gold_audit_priorities
+        ORDER BY priority;
+
+  QueryFindings:
+    Type: AWS::Athena::NamedQuery
+    Properties:
+      Name: 2 findings by type
+      Description: Every flag from both layers, counted by category, code and severity
+      Database: !Ref GlueDatabase
+      WorkGroup: !Ref AthenaWorkGroup
+      QueryString: |
+        SELECT layer, category, code, severity, count(*) AS flags
+        FROM (
+          SELECT 'silver' AS layer, category, code, severity FROM silver_dq_flags
+          UNION ALL
+          SELECT 'gold' AS layer, category, code, severity FROM gold_risk_flags
+        )
+        GROUP BY layer, category, code, severity
+        ORDER BY flags DESC;
+
+  QueryQuarterlyReturn:
+    Type: AWS::Athena::NamedQuery
+    Properties:
+      Name: 3 quarterly IFTA return rebuilt
+      Description: Fuel tax as logged and as estimated from realistic routes, per quarter
+      Database: !Ref GlueDatabase
+      WorkGroup: !Ref AthenaWorkGroup
+      QueryString: |
+        SELECT quarter, km, fuel_l, l_per_100km, km_bc_logged, km_bc_est,
+               tax_bc_logged, tax_bc_est, bc_tax_understated
+        FROM gold_ifta_quarters
+        ORDER BY quarter;
+
+  QueryShiftedKilometres:
+    Type: AWS::Athena::NamedQuery
+    Properties:
+      Name: 4 kilometres shifted between provinces
+      Description: Trips whose BC/AB split no realistic route explains, with the tax effect
+      Database: !Ref GlueDatabase
+      WorkGroup: !Ref AthenaWorkGroup
+      QueryString: |
+        SELECT trip_id, trip_date, origin, destination, distance_km, km_bc, est_km_bc,
+               split_direction, tax_impact_cad
+        FROM gold_trips
+        WHERE split_direction IS NOT NULL
+        ORDER BY tax_impact_cad DESC;
+
+  QueryTraceValue:
+    Type: AWS::Athena::NamedQuery
+    Properties:
+      Name: 5 trace a record to the source
+      Description: Every extracted value of one record, with the text as read and its position on the scan
+      Database: !Ref GlueDatabase
+      WorkGroup: !Ref AthenaWorkGroup
+      QueryString: |
+        SELECT field, raw_text, value, resolved_value, resolution_rule, confidence, location, method, selected
+        FROM silver_field_values
+        WHERE record_id = 'distance_log_2#p2:r19'
+        ORDER BY field;
+
+  QueryLowConfidence:
+    Type: AWS::Athena::NamedQuery
+    Properties:
+      Name: 6 records to verify first
+      Description: Records below High confidence, with the reasons
+      Database: !Ref GlueDatabase
+      WorkGroup: !Ref AthenaWorkGroup
+      QueryString: |
+        SELECT trip_id AS record_id, confidence, confidence_band, confidence_reasons
+        FROM silver_trips WHERE confidence_band <> 'High'
+        UNION ALL
+        SELECT transaction_id, confidence, confidence_band, confidence_reasons
+        FROM silver_transactions WHERE confidence_band <> 'High'
+        ORDER BY confidence;
+
+Outputs:
+  BucketName:
+    Value: !Ref EvidenceBucket
+  KeyAlias:
+    Value: !Ref EvidenceKeyAlias
+  PipelineArn:
+    Value: !Ref Pipeline
+  GlueDatabase:
+    Value: !Ref GlueDatabase
+  AthenaWorkGroup:
+    Value: !Ref AthenaWorkGroup

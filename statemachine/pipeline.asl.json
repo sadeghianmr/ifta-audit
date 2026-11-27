@@ -1,0 +1,69 @@
+{
+  "Comment": "IFTA evidence pipeline: register documents, extract, build silver and gold, refresh the catalogue",
+  "StartAt": "Ingest",
+  "States": {
+    "Ingest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${IngestFunctionArn}",
+        "Payload": { "run_id.$": "$$.Execution.Name" }
+      },
+      "ResultSelector": { "ingest.$": "$.Payload" },
+      "ResultPath": "$.ingest",
+      "Retry": [{ "ErrorEquals": ["States.TaskFailed", "Lambda.TooManyRequestsException"], "IntervalSeconds": 5, "MaxAttempts": 2, "BackoffRate": 2 }],
+      "Next": "Extract"
+    },
+    "Extract": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ExtractFunctionArn}",
+        "Payload": { "run_id.$": "$$.Execution.Name" }
+      },
+      "ResultSelector": { "extract.$": "$.Payload" },
+      "ResultPath": "$.extract",
+      "Retry": [{ "ErrorEquals": ["States.TaskFailed", "Lambda.TooManyRequestsException"], "IntervalSeconds": 10, "MaxAttempts": 3, "BackoffRate": 2 }],
+      "Next": "Silver"
+    },
+    "Silver": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "${SilverJobName}",
+        "Arguments": { "--run_id.$": "$$.Execution.Name" }
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["Glue.ConcurrentRunsExceededException"], "IntervalSeconds": 60, "MaxAttempts": 10, "BackoffRate": 1.5 }],
+      "Next": "Gold"
+    },
+    "Gold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "${GoldJobName}",
+        "Arguments": { "--run_id.$": "$$.Execution.Name" }
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["Glue.ConcurrentRunsExceededException"], "IntervalSeconds": 60, "MaxAttempts": 10, "BackoffRate": 1.5 }],
+      "Next": "RefreshCatalogue"
+    },
+    "RefreshCatalogue": {
+      "Type": "Parallel",
+      "Branches": [
+        { "StartAt": "CrawlSilver", "States": { "CrawlSilver": {
+          "Type": "Task", "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+          "Parameters": { "Name": "${SilverCrawlerName}" }, "End": true,
+          "Catch": [{ "ErrorEquals": ["Glue.CrawlerRunningException"], "Next": "SilverAlreadyRunning" }] },
+          "SilverAlreadyRunning": { "Type": "Succeed" } } },
+        { "StartAt": "CrawlGold", "States": { "CrawlGold": {
+          "Type": "Task", "Resource": "arn:aws:states:::aws-sdk:glue:startCrawler",
+          "Parameters": { "Name": "${GoldCrawlerName}" }, "End": true,
+          "Catch": [{ "ErrorEquals": ["Glue.CrawlerRunningException"], "Next": "GoldAlreadyRunning" }] },
+          "GoldAlreadyRunning": { "Type": "Succeed" } } }
+      ],
+      "ResultPath": null,
+      "End": true
+    }
+  }
+}

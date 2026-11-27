@@ -16,8 +16,6 @@ from io import BytesIO
 from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 
-import pymupdf
-
 from .storage import Store
 
 MANIFEST_KEY = "bronze/manifest.json"
@@ -107,6 +105,8 @@ def docx_images(data: bytes) -> list[tuple[str, bytes, str | None]]:
 
 
 def pdf_pages(data: bytes) -> list[tuple[int, bytes, str]]:
+    import pymupdf  # only the ingestion step needs it
+
     pages = []
     with pymupdf.open(stream=data, filetype="pdf") as pdf:
         for page in pdf:

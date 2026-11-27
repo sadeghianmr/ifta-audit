@@ -7,6 +7,8 @@ from pathlib import Path
 PROJECT = "ifta-audit"
 ZONES = ("raw", "bronze", "silver", "gold")
 REPO_ROOT = Path(__file__).resolve().parents[2]
+# on AWS the reference files are copied from S3 to a temp folder before the job starts
+REFERENCE_DIR = Path(os.getenv("IFTA_REFERENCE_DIR", REPO_ROOT / "reference"))
 
 # How ambiguous numeric dates (03-06-2016) are read, per source document. Log 1's two text
 # dates only line up with their fuel receipts when read day first (receipts #1 and #11).

@@ -7,7 +7,7 @@ from functools import lru_cache
 
 from rapidfuzz import fuzz
 
-from ..config import REPO_ROOT
+from ..config import REFERENCE_DIR
 
 MATCH_THRESHOLD = 75
 AMBIGUITY_MARGIN = 3
@@ -29,7 +29,7 @@ class PlaceMatch:
 def gazetteer() -> list[tuple[str, str, str]]:
     """(lookup key, canonical name, province) for every name and alias."""
     rows = []
-    with open(REPO_ROOT / "reference" / "places.csv", newline="") as f:
+    with open(REFERENCE_DIR / "places.csv", newline="") as f:
         for r in csv.DictReader(f):
             for name in [r["place"], *filter(None, r["aliases"].split(";"))]:
                 rows.append((_key(name), r["place"], r["province"]))

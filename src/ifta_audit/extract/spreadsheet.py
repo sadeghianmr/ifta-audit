@@ -9,8 +9,6 @@ import json
 from datetime import date, datetime, time
 from io import BytesIO
 
-import openpyxl
-
 from ..ingest import Document
 from ..storage import Store
 
@@ -22,6 +20,8 @@ def _plain(value):
 
 
 def read_workbook(data: bytes) -> dict:
+    import openpyxl  # only the extraction step needs it
+
     formulas = openpyxl.load_workbook(BytesIO(data), data_only=False)
     values = openpyxl.load_workbook(BytesIO(data), data_only=True)
 

@@ -5,6 +5,7 @@ __pycache__/
 .DS_Store
 .ipynb_checkpoints/
 .aws-sam/
+dist/
 mlruns/
 mlflow.db
 mlartifacts/

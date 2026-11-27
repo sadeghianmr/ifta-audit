@@ -1,0 +1,314 @@
+table,column,type,filled_pct,example,description
+silver_trips,trip_id,VARCHAR,100.0,distance_log_1:r02,Trip key: <document>[#page]:r<row>
+silver_trips,doc_id,VARCHAR,100.0,distance_log_1,"Document the record was read from (file, page or image)"
+silver_trips,source_doc,VARCHAR,100.0,distance_log_1,"Evidence file the record belongs to: distance_log_1, distance_log_2 or fuel_invoices"
+silver_trips,source_type,VARCHAR,100.0,typed_spreadsheet,"typed_spreadsheet, scanned_form, receipt_image or statement_line"
+silver_trips,page,DOUBLE,86.5,1.0,Page number in the source document
+silver_trips,row,DOUBLE,100.0,2.0,Row number on the page or sheet
+silver_trips,vehicle_id,INTEGER,0.0,,Unit number or VIN as recorded; empty in both logs
+silver_trips,origin_raw,VARCHAR,100.0,Brandon,Origin exactly as written
+silver_trips,origin,VARCHAR,100.0,Brandon,Origin matched to the place list
+silver_trips,origin_province,VARCHAR,100.0,MB,Province of the origin
+silver_trips,via,VARCHAR,31.0,Grande Prairie,Intermediate stops of a multi-stop trip
+silver_trips,destination_raw,VARCHAR,100.0,Saskatoon,Destination exactly as written
+silver_trips,destination,VARCHAR,100.0,Saskatoon,Destination matched to the place list
+silver_trips,destination_province,VARCHAR,100.0,SK,Province of the destination
+silver_trips,start_odometer,DOUBLE,100.0,100000.0,Odometer at trip start (km)
+silver_trips,end_odometer,DOUBLE,100.0,100659.0,Odometer at trip end (km)
+silver_trips,distance_km,DOUBLE,100.0,659.0,Trip distance as recorded (km)
+silver_trips,trip_date_raw,VARCHAR,94.2,2025-11-30T00:00:00,Date exactly as written
+silver_trips,trip_date,VARCHAR,94.2,2025-11-30,"Trip date, ISO yyyy-mm-dd (text)"
+silver_trips,km_ab,DOUBLE,81.3,450.0,Kilometres in Alberta as recorded
+silver_trips,km_bc,DOUBLE,58.1,735.0,Kilometres in British Columbia as recorded
+silver_trips,km_sk,DOUBLE,0.0,,Kilometres in Saskatchewan as recorded
+silver_trips,km_mb,DOUBLE,0.0,,Kilometres in Manitoba as recorded
+silver_trips,km_on,DOUBLE,0.0,,Kilometres in Ontario as recorded
+silver_trips,km_qc,DOUBLE,0.0,,Kilometres in Quebec as recorded
+silver_trips,km_yt,DOUBLE,0.0,,Kilometres in Yukon as recorded
+silver_trips,fuel_ab,DOUBLE,55.5,688.0,Litres bought in Alberta as recorded (Log 2)
+silver_trips,fuel_bc,DOUBLE,12.9,550.0,Litres bought in British Columbia as recorded (Log 2)
+silver_trips,fuel_sk,DOUBLE,0.0,,Litres bought in Saskatchewan as recorded (Log 2)
+silver_trips,fuel_mb,DOUBLE,0.0,,Litres bought in Manitoba as recorded (Log 2)
+silver_trips,fuel_on,DOUBLE,0.0,,Litres bought in Ontario as recorded (Log 2)
+silver_trips,fuel_qc,DOUBLE,0.0,,Litres bought in Quebec as recorded (Log 2)
+silver_trips,fuel_yt,DOUBLE,0.0,,Litres bought in Yukon as recorded (Log 2)
+silver_trips,duplicate_of,VARCHAR,11.0,distance_log_2#p5:r02,Set when the row repeats another row (page scanned twice); such rows are left out of gold
+silver_trips,conf_extraction,DOUBLE,100.0,1.0,"Confidence factor: how cleanly the key values were read (0-1, weight 35%)"
+silver_trips,conf_consistency,DOUBLE,100.0,1.0,"Confidence factor: share of the record's own arithmetic checks it passes (0-1, weight 25%)"
+silver_trips,conf_completeness,DOUBLE,100.0,0.625,"Confidence factor: share of the fields IFTA requires that are present (0-1, weight 25%)"
+silver_trips,conf_reliability,DOUBLE,100.0,0.8,"Confidence factor: who produced the record and how (0-1, weight 15%)"
+silver_trips,confidence,DOUBLE,100.0,79.0,Record confidence 0-100: can the values be trusted to match the document?
+silver_trips,confidence_band,VARCHAR,100.0,Medium,"High (80+), Medium (60-79), Low (below 60)"
+silver_trips,confidence_reasons,VARCHAR,100.0,"missing trip date, distance by province, vehicle ID","Why the record lost points, in plain words"
+silver_trips,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+silver_transactions,transaction_id,VARCHAR,100.0,fuel_invoices#img01:t1,"Fuel purchase key: fuel_invoices#img<nn>:t1 for a receipt, :l<n> for a statement line"
+silver_transactions,doc_id,VARCHAR,100.0,fuel_invoices#img01,"Document the record was read from (file, page or image)"
+silver_transactions,source_type,VARCHAR,100.0,receipt_image,"typed_spreadsheet, scanned_form, receipt_image or statement_line"
+silver_transactions,line_no,DOUBLE,100.0,1.0,Line number on a multi-purchase statement
+silver_transactions,vendor_name,VARCHAR,94.1,UFA Hanna,Station or vendor name as read
+silver_transactions,vendor_address,VARCHAR,100.0,"UFA Hanna, 685 - 1st Avenue West, Hanna, AB, TBJ 1PB",Station address as read
+silver_transactions,city_raw,VARCHAR,94.1,Hanna,City as read
+silver_transactions,city,VARCHAR,94.1,Hanna,City matched to the place list
+silver_transactions,province,VARCHAR,94.1,AB,Province of the station
+silver_transactions,postal_code,VARCHAR,41.2,T8J 1P8,Postal code as read
+silver_transactions,phone,VARCHAR,52.9,4038544378,Station phone number as read
+silver_transactions,site,VARCHAR,23.5,"WAINWRIGHT, AB, SITE 329",Site or station number on a statement line
+silver_transactions,txn_date_raw,VARCHAR,100.0,2022/08/18,Purchase date exactly as read
+silver_transactions,txn_date,VARCHAR,88.2,2022-08-18,"Purchase date, ISO yyyy-mm-dd (text)"
+silver_transactions,txn_time,VARCHAR,94.1,07:46:18,Purchase time as read
+silver_transactions,receipt_number,VARCHAR,88.2,50746215NSYX,Receipt or transaction number
+silver_transactions,fuel_product,VARCHAR,100.0,DIESEL,Product name as printed
+silver_transactions,fuel_type,VARCHAR,100.0,diesel,diesel or gasoline
+silver_transactions,litres,DOUBLE,94.1,266.2,Litres purchased
+silver_transactions,price_per_litre,DOUBLE,76.5,1.17,Price per litre (CAD)
+silver_transactions,price_before_charge,DOUBLE,23.5,1.4829,Price per litre before a fuel charge (CAD)
+silver_transactions,fuel_charge_per_litre,DOUBLE,23.5,0.1341,"Separate fuel charge per litre, where printed (CAD)"
+silver_transactions,total,DOUBLE,82.4,41.63,Total paid (CAD)
+silver_transactions,non_fuel_amount,DOUBLE,76.5,0.0,Amount for items that are not fuel (CAD)
+silver_transactions,gst,DOUBLE,64.7,1.98,GST (CAD)
+silver_transactions,hst_federal,DOUBLE,17.6,1.33,Federal part of HST (CAD)
+silver_transactions,hst_provincial,DOUBLE,17.6,2.12,Provincial part of HST (CAD)
+silver_transactions,pst,DOUBLE,5.9,0.0,PST (CAD)
+silver_transactions,payment_method,VARCHAR,64.7,debit,"Card, debit or cash as printed"
+silver_transactions,vehicle_id,VARCHAR,5.9,as,Unit number or VIN as recorded; empty in both logs
+silver_transactions,purchaser,VARCHAR,29.4,CHR'S,Purchaser name as printed
+silver_transactions,alt_text,VARCHAR,58.8,A receipt on a table /  / AI-generated content may be incorr,Image description stored in the Word file
+silver_transactions,conf_date,DOUBLE,100.0,99.97714233398438,Textract confidence for the date (0-100)
+silver_transactions,conf_litres,DOUBLE,94.1,99.91068267822266,Textract confidence for litres (0-100)
+silver_transactions,conf_total,DOUBLE,58.8,99.8769302368164,Textract confidence for the total (0-100)
+silver_transactions,conf_extraction,DOUBLE,100.0,0.999,"Confidence factor: how cleanly the key values were read (0-1, weight 35%)"
+silver_transactions,conf_consistency,DOUBLE,100.0,0.5,"Confidence factor: share of the record's own arithmetic checks it passes (0-1, weight 25%)"
+silver_transactions,conf_completeness,DOUBLE,100.0,0.625,"Confidence factor: share of the fields IFTA requires that are present (0-1, weight 25%)"
+silver_transactions,conf_reliability,DOUBLE,100.0,0.9,"Confidence factor: who produced the record and how (0-1, weight 15%)"
+silver_transactions,confidence,DOUBLE,100.0,76.6,Record confidence 0-100: can the values be trusted to match the document?
+silver_transactions,confidence_band,VARCHAR,100.0,Medium,"High (80+), Medium (60-79), Low (below 60)"
+silver_transactions,confidence_reasons,VARCHAR,100.0,"missing price or total, vehicle ID, purchaser name; no arith","Why the record lost points, in plain words"
+silver_transactions,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+silver_field_values,record_id,VARCHAR,100.0,distance_log_1:r02,Trip or transaction the row is about (trip_id or transaction_id; a few gold flags use a log or month id)
+silver_field_values,field,VARCHAR,100.0,origin,"Field name, e.g. trip_date, litres, km_bc"
+silver_field_values,raw_text,VARCHAR,100.0,Brandon,Text exactly as read from the document
+silver_field_values,value,VARCHAR,96.8,Brandon,Parsed value (text)
+silver_field_values,resolved_value,VARCHAR,3.1,2016-06-03,"Value chosen when the reading was ambiguous, e.g. a date format"
+silver_field_values,resolution_rule,VARCHAR,3.1,day_first convention for distance_log_1,Rule that chose resolved_value
+silver_field_values,confidence,DOUBLE,91.2,99.96014404296875,Textract's confidence for this one reading (0-100); empty for spreadsheet values and text-rule matches
+silver_field_values,doc_id,VARCHAR,100.0,distance_log_1,"Document the record was read from (file, page or image)"
+silver_field_values,location,VARCHAR,100.0,commercial_driving_log_ifta_odo!A2,"Where on the source the value sits: page and bounding box, or sheet!cell"
+silver_field_values,method,VARCHAR,100.0,xlsx:cell+place_match,"How the value was obtained, e.g. textract:tables, expense:summary:TOTAL, xlsx:cell"
+silver_field_values,selected,BOOLEAN,100.0,true,True for the reading that was used when a field was read more than once
+silver_field_values,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+silver_dq_flags,flag_id,VARCHAR,100.0,distance_log_1:r02:MISSING_DATE:trip_date,Flag key
+silver_dq_flags,record_id,VARCHAR,100.0,distance_log_1:r02,Trip or transaction the row is about (trip_id or transaction_id; a few gold flags use a log or month id)
+silver_dq_flags,code,VARCHAR,100.0,MISSING_DATE,"Flag code, e.g. RECEIPT_COPIED"
+silver_dq_flags,category,VARCHAR,100.0,EXT,"EXT (extraction or record-keeping), BUS (possible business problem), CTX (context)"
+silver_dq_flags,severity,VARCHAR,100.0,medium,"high, medium, low or info"
+silver_dq_flags,field,VARCHAR,78.5,trip_date,"Field name, e.g. trip_date, litres, km_bc"
+silver_dq_flags,reason,VARCHAR,100.0,No trip date recorded.,Plain-language explanation of the flag
+silver_dq_flags,evidence,VARCHAR,43.1,cell format mm-dd-yy,Other records or numbers behind the flag
+silver_dq_flags,register_ref,VARCHAR,100.0,L1-11,Reference to the internal issue register (e.g. L2-07)
+silver_dq_flags,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_trips,trip_id,VARCHAR,100.0,distance_log_1:r05,Trip key: <document>[#page]:r<row>
+gold_trips,doc_id,VARCHAR,100.0,distance_log_1,"Document the record was read from (file, page or image)"
+gold_trips,source_type,VARCHAR,100.0,typed_spreadsheet,"typed_spreadsheet, scanned_form, receipt_image or statement_line"
+gold_trips,page,DOUBLE,84.8,1.0,Page number in the source document
+gold_trips,row,DOUBLE,100.0,5.0,Row number on the page or sheet
+gold_trips,vehicle_id,INTEGER,0.0,,Unit number or VIN as recorded; empty in both logs
+gold_trips,origin_raw,VARCHAR,100.0,Lankey ,Origin exactly as written
+gold_trips,origin,VARCHAR,100.0,Langley,Origin matched to the place list
+gold_trips,origin_province,VARCHAR,100.0,BC,Province of the origin
+gold_trips,via,VARCHAR,31.9,Grande Prairie,Intermediate stops of a multi-stop trip
+gold_trips,destination_raw,VARCHAR,100.0,Burnaby,Destination exactly as written
+gold_trips,destination,VARCHAR,100.0,Burnaby,Destination matched to the place list
+gold_trips,destination_province,VARCHAR,100.0,BC,Province of the destination
+gold_trips,start_odometer,DOUBLE,100.0,41908.0,Odometer at trip start (km)
+gold_trips,end_odometer,DOUBLE,100.0,41938.0,Odometer at trip end (km)
+gold_trips,distance_km,DOUBLE,100.0,30.0,Trip distance as recorded (km)
+gold_trips,trip_date_raw,VARCHAR,93.5,2020-08-23T00:00:00,Date exactly as written
+gold_trips,trip_date,VARCHAR,93.5,2020-08-23,"Trip date, ISO yyyy-mm-dd (text)"
+gold_trips,km_ab,DOUBLE,79.0,450.0,Kilometres in Alberta as recorded
+gold_trips,km_bc,DOUBLE,58.0,735.0,Kilometres in British Columbia as recorded
+gold_trips,km_sk,DOUBLE,0.0,,Kilometres in Saskatchewan as recorded
+gold_trips,km_mb,DOUBLE,0.0,,Kilometres in Manitoba as recorded
+gold_trips,km_on,DOUBLE,0.0,,Kilometres in Ontario as recorded
+gold_trips,km_qc,DOUBLE,0.0,,Kilometres in Quebec as recorded
+gold_trips,km_yt,DOUBLE,0.0,,Kilometres in Yukon as recorded
+gold_trips,fuel_ab,DOUBLE,54.3,688.0,Litres bought in Alberta as recorded (Log 2)
+gold_trips,fuel_bc,DOUBLE,13.0,550.0,Litres bought in British Columbia as recorded (Log 2)
+gold_trips,fuel_sk,DOUBLE,0.0,,Litres bought in Saskatchewan as recorded (Log 2)
+gold_trips,fuel_mb,DOUBLE,0.0,,Litres bought in Manitoba as recorded (Log 2)
+gold_trips,fuel_on,DOUBLE,0.0,,Litres bought in Ontario as recorded (Log 2)
+gold_trips,fuel_qc,DOUBLE,0.0,,Litres bought in Quebec as recorded (Log 2)
+gold_trips,fuel_yt,DOUBLE,0.0,,Litres bought in Yukon as recorded (Log 2)
+gold_trips,duplicate_of,INTEGER,0.0,,"Always empty in gold, where duplicate rows are removed; kept for a fixed schema"
+gold_trips,conf_extraction,DOUBLE,100.0,1.0,"Confidence factor: how cleanly the key values were read (0-1, weight 35%)"
+gold_trips,conf_consistency,DOUBLE,100.0,1.0,"Confidence factor: share of the record's own arithmetic checks it passes (0-1, weight 25%)"
+gold_trips,conf_completeness,DOUBLE,100.0,0.75,"Confidence factor: share of the fields IFTA requires that are present (0-1, weight 25%)"
+gold_trips,conf_reliability,DOUBLE,100.0,0.8,"Confidence factor: who produced the record and how (0-1, weight 15%)"
+gold_trips,confidence,DOUBLE,100.0,90.8,Record confidence 0-100: can the values be trusted to match the document?
+gold_trips,confidence_band,VARCHAR,100.0,High,"High (80+), Medium (60-79), Low (below 60)"
+gold_trips,confidence_reasons,VARCHAR,100.0,"missing distance by province, vehicle ID","Why the record lost points, in plain words"
+gold_trips,quarter,VARCHAR,93.5,2020Q3,"IFTA quarter, e.g. 2022Q2"
+gold_trips,route_options,DOUBLE,100.0,1.0,Number of realistic road routes found for the stops
+gold_trips,est_km,DOUBLE,99.3,40.0,Estimated road distance of the closest realistic route (km)
+gold_trips,km_vs_est,DOUBLE,99.3,0.75,Logged distance / estimated distance
+gold_trips,est_km_bc,DOUBLE,52.9,75.0,BC kilometres expected: BC share of the best-fitting route x logged distance (km)
+gold_trips,est_km_ab,DOUBLE,52.9,425.0,AB kilometres expected on the same route (km)
+gold_trips,bc_km_diff,DOUBLE,52.9,-25.0,Logged BC km minus est_km_bc (km); negative = BC under-reported
+gold_trips,split_direction,VARCHAR,2.2,BC under-reported,BC under-reported or BC over-reported (only when the split is flagged)
+gold_trips,split_flagged,BOOLEAN,100.0,false,True when the province split is implausible for every realistic route
+gold_trips,tax_impact_cad,DOUBLE,2.2,68.03,Tax effect of a flagged split: -bc_km_diff x quarter L/km x (BC rate - AB rate) (CAD)
+gold_trips,prev_trip_id,VARCHAR,98.6,distance_log_1:r20,Previous trip of the same log by odometer
+gold_trips,odometer_gap_km,DOUBLE,98.6,21745.0,Start odometer minus the previous trip's end odometer (km)
+gold_trips,km_that_day,DOUBLE,93.5,90.0,All kilometres logged on the same date in the same log (km)
+gold_trips,fuel_litres,DOUBLE,84.8,550.0,Litres entered on this trip-sheet row (Log 2)
+gold_trips,km_since_last_fill,DOUBLE,84.8,735.0,"Kilometres since the last fuel entry, this trip included (Log 2)"
+gold_trips,fuel_nearby_sheet,BOOLEAN,84.8,true,"Log 2: fuel entered on this row, or the row follows a fill"
+gold_trips,fuel_nearby,BOOLEAN,100.0,true,A receipt matched to the trip (Log 1) or fuel_nearby_sheet (Log 2)
+gold_trips,matched_txn_ids,VARCHAR,8.7,fuel_invoices#img06:t1,"Fuel purchases matched to the trip, separated by '; '"
+gold_trips,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_trips,route_key,VARCHAR,84.8,Abbotsford > Valemount,"Stops joined with ' > ', used to compare the same route on different days"
+gold_trips,bc_share,DOUBLE,84.8,1.0,km_bc / distance_km
+gold_trips,route_z_distance,DOUBLE,84.8,0.0,Robust z-score of distance against the same route
+gold_trips,route_z_bc_share,DOUBLE,84.8,0.0,Robust z-score of BC share against the same route
+gold_trips,split_gap_share,DOUBLE,84.8,0.0,|bc_km_diff| / distance_km
+gold_trips,fuel_per_km_since_fill,DOUBLE,84.8,0.7482993197278912,Litres bought / km since the previous fill (Log 2)
+gold_trips,if_score,DOUBLE,84.8,0.3721356256767983,"Isolation Forest score, 0-1, higher = more unusual (model output)"
+gold_trips,if_outlier,BOOLEAN,84.8,false,Isolation Forest marks the trip in its top 5% (model output)
+gold_trips,lof_score,DOUBLE,84.8,0.05630766634874507,"Local Outlier Factor score, 0-1 (model output)"
+gold_trips,lof_outlier,BOOLEAN,84.8,false,LOF marks the trip in its top 5% (model output)
+gold_trips,cluster,DOUBLE,84.8,0.0,k-means behaviour group (model output)
+gold_trips,cluster_label,VARCHAR,84.8,"BC only, regional",Plain label of the group (model output)
+gold_trips,cluster_distance,DOUBLE,84.8,0.048979591836734726,Distance to the group centre (model output)
+gold_trips,kmeans_outlier,BOOLEAN,84.8,false,Distance to the group centre is in the top 5% (model output)
+gold_trips,ml_votes,DOUBLE,84.8,0.0,How many of the 3 models mark the trip (model output)
+gold_trips,anomaly_score,DOUBLE,84.8,0.3721356256767983,Same as if_score (model output)
+gold_trips,anomaly_outlier,BOOLEAN,84.8,false,ml_votes >= 2 (model output)
+gold_trips,source_doc,VARCHAR,100.0,distance_log_1,"Evidence file the record belongs to: distance_log_1, distance_log_2 or fuel_invoices"
+gold_trips,year,VARCHAR,100.0,2020,Year of the trip or purchase; 'unknown' when undated (partition column)
+gold_transactions,transaction_id,VARCHAR,100.0,fuel_invoices#img07:t1,"Fuel purchase key: fuel_invoices#img<nn>:t1 for a receipt, :l<n> for a statement line"
+gold_transactions,doc_id,VARCHAR,100.0,fuel_invoices#img07,"Document the record was read from (file, page or image)"
+gold_transactions,source_type,VARCHAR,100.0,receipt_image,"typed_spreadsheet, scanned_form, receipt_image or statement_line"
+gold_transactions,line_no,DOUBLE,100.0,1.0,Line number on a multi-purchase statement
+gold_transactions,vendor_name,VARCHAR,94.1,Shell Canada,Station or vendor name as read
+gold_transactions,vendor_address,VARCHAR,100.0,"Shell Canada, 8622 200 Street, VIM 3A6, Langley BC",Station address as read
+gold_transactions,city_raw,VARCHAR,94.1,Langley,City as read
+gold_transactions,city,VARCHAR,94.1,Langley,City matched to the place list
+gold_transactions,province,VARCHAR,94.1,BC,Province of the station
+gold_transactions,postal_code,VARCHAR,41.2,V1M 3A6,Postal code as read
+gold_transactions,phone,VARCHAR,52.9,6045139420,Station phone number as read
+gold_transactions,site,VARCHAR,23.5,"WAINWRIGHT, AB, SITE 329",Site or station number on a statement line
+gold_transactions,txn_date_raw,VARCHAR,100.0,2016/05/04,Purchase date exactly as read
+gold_transactions,txn_date,VARCHAR,88.2,2016-05-04,"Purchase date, ISO yyyy-mm-dd (text)"
+gold_transactions,txn_time,VARCHAR,94.1,16:26:26,Purchase time as read
+gold_transactions,receipt_number,VARCHAR,88.2,4982172,Receipt or transaction number
+gold_transactions,fuel_product,VARCHAR,100.0,BRONZE,Product name as printed
+gold_transactions,fuel_type,VARCHAR,100.0,gasoline,diesel or gasoline
+gold_transactions,litres,DOUBLE,94.1,29.23,Litres purchased
+gold_transactions,price_per_litre,DOUBLE,76.5,1.129,Price per litre (CAD)
+gold_transactions,price_before_charge,DOUBLE,23.5,1.4829,Price per litre before a fuel charge (CAD)
+gold_transactions,fuel_charge_per_litre,DOUBLE,23.5,0.1341,"Separate fuel charge per litre, where printed (CAD)"
+gold_transactions,total,DOUBLE,82.4,33.0,Total paid (CAD)
+gold_transactions,non_fuel_amount,DOUBLE,76.5,0.0,Amount for items that are not fuel (CAD)
+gold_transactions,gst,DOUBLE,64.7,1.57,GST (CAD)
+gold_transactions,hst_federal,DOUBLE,17.6,1.33,Federal part of HST (CAD)
+gold_transactions,hst_provincial,DOUBLE,17.6,2.12,Provincial part of HST (CAD)
+gold_transactions,pst,DOUBLE,5.9,0.0,PST (CAD)
+gold_transactions,payment_method,VARCHAR,64.7,debit,"Card, debit or cash as printed"
+gold_transactions,vehicle_id,VARCHAR,5.9,as,Unit number or VIN as recorded; empty in both logs
+gold_transactions,purchaser,VARCHAR,29.4,TRUCKING,Purchaser name as printed
+gold_transactions,alt_text,VARCHAR,58.8,"SHELL CANADA - Updated January 2026 - 8622 200 Street, Langl",Image description stored in the Word file
+gold_transactions,conf_date,DOUBLE,100.0,99.99675750732422,Textract confidence for the date (0-100)
+gold_transactions,conf_litres,DOUBLE,94.1,94.90641021728516,Textract confidence for litres (0-100)
+gold_transactions,conf_total,DOUBLE,58.8,99.9779281616211,Textract confidence for the total (0-100)
+gold_transactions,conf_extraction,DOUBLE,100.0,0.949,"Confidence factor: how cleanly the key values were read (0-1, weight 35%)"
+gold_transactions,conf_consistency,DOUBLE,100.0,1.0,"Confidence factor: share of the record's own arithmetic checks it passes (0-1, weight 25%)"
+gold_transactions,conf_completeness,DOUBLE,100.0,0.75,"Confidence factor: share of the fields IFTA requires that are present (0-1, weight 25%)"
+gold_transactions,conf_reliability,DOUBLE,100.0,0.9,"Confidence factor: who produced the record and how (0-1, weight 15%)"
+gold_transactions,confidence,DOUBLE,100.0,90.5,Record confidence 0-100: can the values be trusted to match the document?
+gold_transactions,confidence_band,VARCHAR,100.0,High,"High (80+), Medium (60-79), Low (below 60)"
+gold_transactions,confidence_reasons,VARCHAR,100.0,"missing vehicle ID, purchaser name","Why the record lost points, in plain words"
+gold_transactions,matched_trip_id,VARCHAR,70.6,distance_log_1:r19,Trip the purchase was matched to
+gold_transactions,match_rule,VARCHAR,70.6,same place and date,Rule that made the match
+gold_transactions,nearest_trip_id,INTEGER,0.0,,"For an unmatched purchase, the closest trip in time near the station"
+gold_transactions,nearest_trip_days,DOUBLE,64.7,0.0,"Days to the matched trip, or for an unmatched purchase to nearest_trip_id"
+gold_transactions,km_from_route,DOUBLE,70.6,0.0,Distance from the station to the matched trip's route (km)
+gold_transactions,cost_per_km,DOUBLE,58.8,1.1,Receipt total / matched trip distance (CAD/km)
+gold_transactions,fuel_coverage_of_trip,DOUBLE,64.7,2.467,Receipt litres / litres the trip needs at 39.5 L/100 km (NRCan fleet average)
+gold_transactions,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_transactions,year,VARCHAR,100.0,2016,Year of the trip or purchase; 'unknown' when undated (partition column)
+gold_risk_flags,flag_id,VARCHAR,100.0,distance_log_1:r04:ROUTE_DISTANCE_IMPLAUSIBLE:distance_km,Flag key
+gold_risk_flags,record_id,VARCHAR,100.0,distance_log_1:r04,Trip or transaction the row is about (trip_id or transaction_id; a few gold flags use a log or month id)
+gold_risk_flags,code,VARCHAR,100.0,ROUTE_DISTANCE_IMPLAUSIBLE,"Flag code, e.g. RECEIPT_COPIED"
+gold_risk_flags,category,VARCHAR,100.0,BUS,"EXT (extraction or record-keeping), BUS (possible business problem), CTX (context)"
+gold_risk_flags,severity,VARCHAR,100.0,medium,"high, medium, low or info"
+gold_risk_flags,reason,VARCHAR,100.0,Logged 575 km for Edmonton to Kelowna; a realistic road rout,Plain-language explanation of the flag
+gold_risk_flags,field,VARCHAR,75.0,distance_km,"Field name, e.g. trip_date, litres, km_bc"
+gold_risk_flags,evidence,VARCHAR,55.8,estimate: straight-line legs x road factor; see reference/be,Other records or numbers behind the flag
+gold_risk_flags,register_ref,VARCHAR,92.3,L1-10/L2-12,Reference to the internal issue register (e.g. L2-07)
+gold_risk_flags,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_record_risk,record_id,VARCHAR,100.0,fuel_invoices#img05:t1,Trip or transaction the row is about (trip_id or transaction_id; a few gold flags use a log or month id)
+gold_record_risk,risk_points,DOUBLE,100.0,140.0,Sum of business-flag points on the record
+gold_record_risk,confidence,DOUBLE,94.0,90.5,Record confidence 0-100: can the values be trusted to match the document?
+gold_record_risk,priority,DOUBLE,100.0,134.7,risk_points weighted by confidence: points x (0.6 + 0.4 x confidence/100)
+gold_record_risk,findings,VARCHAR,100.0,PHONE_PROVINCE_MISMATCH; IMAGE_FROM_RECEIPT_GENERATOR; RECEI,"Flag codes found, most severe first"
+gold_record_risk,top_reason,VARCHAR,100.0,Phone area code 678 doesn't belong to BC; a genuine station ,Reason of the most severe flag
+gold_record_risk,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_audit_cases,rank,BIGINT,100.0,1,Case rank by case_score
+gold_audit_cases,case_id,VARCHAR,100.0,distance_log_2,"Case key: the log, trip or group the case is built around"
+gold_audit_cases,mechanism,VARCHAR,100.0,"Distance shifted between provinces, fuel claimed without sup",Kind of underpayment the case points to
+gold_audit_cases,records,VARCHAR,100.0,distance_log_2#p1:r02; distance_log_2#p1:r03; distance_log_2,"Records in the case, separated by '; '"
+gold_audit_cases,n_records,BIGINT,100.0,118,Number of records in the case
+gold_audit_cases,findings,VARCHAR,100.0,PROVINCE_SPLIT_IMPLAUSIBLE x3; FUEL_CLAIMED_WITHOUT_RECEIPTS,"Flag codes found, most severe first"
+gold_audit_cases,high_findings,BIGINT,100.0,2,Number of high-severity business flags in the case
+gold_audit_cases,dollars_at_stake,DOUBLE,100.0,5790.2,Tax or credit at stake where a rate is known (CAD)
+gold_audit_cases,case_score,DOUBLE,100.0,281.5,Severity points + repeats + dollar points
+gold_audit_cases,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_audit_priorities,priority,BIGINT,100.0,1,"Audit order, 1 = first"
+gold_audit_priorities,mechanism,VARCHAR,100.0,"Distance shifted between provinces, fuel claimed without sup",Kind of underpayment the case points to
+gold_audit_priorities,case_id,VARCHAR,100.0,distance_log_2,"Case key: the log, trip or group the case is built around"
+gold_audit_priorities,case_score,DOUBLE,100.0,281.5,Severity points + repeats + dollar points
+gold_audit_priorities,dollars_at_stake,DOUBLE,100.0,5790.2,Tax or credit at stake where a rate is known (CAD)
+gold_audit_priorities,records,VARCHAR,100.0,distance_log_2#p1:r02; distance_log_2#p1:r03; distance_log_2,"Records in the case, separated by '; '"
+gold_audit_priorities,findings,VARCHAR,100.0,PROVINCE_SPLIT_IMPLAUSIBLE x3; FUEL_CLAIMED_WITHOUT_RECEIPTS,"Flag codes found, most severe first"
+gold_audit_priorities,also_case_id,VARCHAR,33.3,distance_log_1:r18,"Second case of the same kind, if it scores at least half of the first"
+gold_audit_priorities,also_records,VARCHAR,33.3,distance_log_1:r18; fuel_invoices#img10:t1,Records of that second case
+gold_audit_priorities,also_findings,VARCHAR,33.3,EXCEEDS_DRIVING_HOURS x1; FUEL_FAR_BELOW_TRIP_NEED x1; GASOL,Findings of that second case
+gold_audit_priorities,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_ifta_quarters,source_doc,VARCHAR,100.0,distance_log_2,"Evidence file the record belongs to: distance_log_1, distance_log_2 or fuel_invoices"
+gold_ifta_quarters,quarter,VARCHAR,100.0,2022Q1,"IFTA quarter, e.g. 2022Q2"
+gold_ifta_quarters,trips,BIGINT,100.0,57,Number of trips
+gold_ifta_quarters,km,DOUBLE,100.0,51130.0,Kilometres
+gold_ifta_quarters,fuel_l,DOUBLE,100.0,28080.0,Litres bought
+gold_ifta_quarters,l_per_100km,DOUBLE,100.0,54.9,Fuel economy (L/100 km)
+gold_ifta_quarters,rate_ab,DOUBLE,100.0,0.13,Alberta diesel rate for the quarter (CAD/L)
+gold_ifta_quarters,rate_bc,DOUBLE,100.0,0.2671,BC diesel rate for the quarter (CAD/L)
+gold_ifta_quarters,fuel_bought_ab,DOUBLE,100.0,24522.0,Litres bought in Alberta
+gold_ifta_quarters,fuel_bought_bc,DOUBLE,100.0,3558.0,Litres bought in BC
+gold_ifta_quarters,km_bc_logged,DOUBLE,100.0,11730.0,BC km as logged
+gold_ifta_quarters,tax_bc_logged,DOUBLE,100.0,770.31,BC tax owed on the logged split (CAD)
+gold_ifta_quarters,tax_ab_logged,DOUBLE,100.0,-382.06,AB tax owed on the logged split (CAD)
+gold_ifta_quarters,km_bc_est,DOUBLE,100.0,11442.0,BC km with flagged trips moved to realistic routes
+gold_ifta_quarters,tax_bc_est,DOUBLE,100.0,728.06,BC tax owed on the realistic split (CAD)
+gold_ifta_quarters,tax_ab_est,DOUBLE,100.0,-361.5,AB tax owed on the realistic split (CAD)
+gold_ifta_quarters,bc_tax_understated,DOUBLE,100.0,-42.25,tax_bc_est - tax_bc_logged (CAD)
+gold_ifta_quarters,net_tax_understated,DOUBLE,100.0,-21.69,"Tax under (+) or over (-) reported, AB and BC together (CAD)"
+gold_ifta_quarters,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"
+gold_trends,source_doc,VARCHAR,100.0,distance_log_2,"Evidence file the record belongs to: distance_log_1, distance_log_2 or fuel_invoices"
+gold_trends,grain,VARCHAR,100.0,day,"day, week or month"
+gold_trends,period,VARCHAR,100.0,2022-01-02,"The day, ISO week or month"
+gold_trends,trips,BIGINT,100.0,1,Number of trips
+gold_trends,km,DOUBLE,100.0,500.0,Kilometres
+gold_trends,km_bc,DOUBLE,100.0,0.0,BC kilometres in the period
+gold_trends,fuel_ab,DOUBLE,100.0,500.0,Litres bought in Alberta in the period
+gold_trends,fuel_bc,DOUBLE,100.0,0.0,Litres bought in BC in the period
+gold_trends,fuel,DOUBLE,100.0,500.0,Litres bought
+gold_trends,l_per_100km,DOUBLE,100.0,100.0,Fuel economy (L/100 km)
+gold_trends,bc_share_km,DOUBLE,100.0,0.0,Share of km driven in BC
+gold_trends,bc_share_fuel,DOUBLE,82.7,0.0,Share of fuel bought in BC
+gold_trip_clusters,cluster,INTEGER,100.0,0,k-means group number
+gold_trip_clusters,trips,BIGINT,100.0,7,Trips in the group
+gold_trip_clusters,median_km,DOUBLE,100.0,735.0,Median trip distance in the group (km)
+gold_trip_clusters,median_bc_share,DOUBLE,100.0,1.0,Median BC share in the group
+gold_trip_clusters,median_fill_l,DOUBLE,100.0,500.0,Median fuel entry in the group (L)
+gold_trip_clusters,outliers,BIGINT,100.0,1,Trips far from the group centre
+gold_trip_clusters,label,VARCHAR,100.0,"BC only, regional",Plain label of the group
+gold_trip_clusters,run_id,VARCHAR,100.0,20261127T001417Z,"Pipeline run that wrote the row (Step Functions execution name on AWS, UTC timestamp locally)"

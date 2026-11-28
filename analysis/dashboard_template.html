@@ -473,7 +473,7 @@ const CHARTS = {
   },
   bands(box, big) {
     const W = box.clientWidth || 360, rows = ['High', 'Medium', 'Low'].map(b => [b, D.records.filter(r => r.band === b).length]);
-    const thr = {High: '≥ 80 · used as recorded', Medium: '51–79 · check named fields', Low: '≤ 50 · verify first'};
+    const thr = {High: '≥ 80 · used as recorded', Medium: '60–79 · check named fields', Low: 'below 60 · verify first'};
     const cmp = !big && box.closest('.onepager'), total = rows.reduce((a, r) => a + r[1], 0), bh = big ? 52 : cmp ? 26 : 40, H = 8 + 3 * (bh + (cmp ? 20 : 18)), s = svg(W, H), L = 80;
     rows.forEach(([b, n], i) => {
       const y = 4 + i * (bh + (cmp ? 20 : 18)), w = Math.max((W - L - 60) * n / total, 4);

@@ -1,7 +1,8 @@
 """Reviewer link: opens the audit dashboard and hands out one-hour, read-only AWS console sessions.
 
-The link first shows the dashboard, read from the evidence bucket (dashboard/dashboard.html), with
-an "AWS console" button added to its header. That button leads to a page of console links.
+The link first shows a start page: a notice that console sessions last one hour, a card that opens
+the dashboard (read from the evidence bucket, dashboard/dashboard.html) and the console links. The
+dashboard gets an "AWS console" button in its header that leads back to the start page.
 
 Accounts on the new AWS sign-up experience can't give IAM users a console password,
 so this follows AWS's "custom identity broker" pattern instead: assume a read-only
@@ -50,13 +51,13 @@ def handler(event, _context):
         return _html(403, _doc("Link not valid", "", "<main><h2>This link is not valid.</h2></main>"))
 
     go = params.get("go", "")
-    if go == "":
-        return _dashboard(key)              # the link opens the dashboard first
+    if go == "dashboard":
+        return _dashboard(key)
     page = PAGES.get(go)
-    if page is None:                        # go=console (or anything unknown): the console page
+    if page is None:                        # no go (the link itself), or anything unknown: the start page
         return _html(200, _console_page(key))
 
-    home = f"https://{event['requestContext']['domainName']}/?key={key}&go=console"
+    home = f"https://{event['requestContext']['domainName']}/?key={key}"
     source_ip = event["requestContext"].get("http", {}).get("sourceIp", "unknown")
     link = _console_link(page[2], issuer=home, session_name=f"reviewer-{source_ip}")
     return {"statusCode": 302, "headers": {"Location": link, "Cache-Control": "no-store"}, "body": ""}
@@ -92,7 +93,7 @@ def _dashboard(key):
     body = _read_dashboard()
     if body is None:
         return _html(200, _console_page(key, note="The dashboard has not been uploaded yet."))
-    button = f'<a class="btn" href="?key={html.escape(key)}&amp;go=console">AWS console &#8599;</a>'
+    button = f'<a class="btn" href="?key={html.escape(key)}">AWS console &#8599;</a>'
     return _html(200, body.replace(CONSOLE_BUTTON, button, 1))
 
 
@@ -105,7 +106,7 @@ def _console_page(key, note=""):
         f'<h3>{html.escape(title)}</h3><p>{html.escape(desc)}</p><span class="open">Open &#8599;</span></a>'
         for name, (title, desc, _) in PAGES.items()
     )
-    actions = (f'<a class="btn pri" href="?key={k}">Dashboard</a>'
+    actions = (f'<a class="btn pri" href="?key={k}&amp;go=dashboard">Dashboard</a>'
                f'<a class="btn" href="{html.escape(REPO_URL)}" target="_blank" rel="noopener">GitHub &#8599;</a>')
     note_html = f'<p class="warn">{html.escape(note)}</p>' if note else ""
     main = f"""<main>{note_html}
@@ -120,9 +121,17 @@ def _console_page(key, note=""):
       <li>When the hour is up, the console signs you out.</li>
       <li>For another hour, copy this page's address (or the link in the email) into a <b>new private
       window</b> and open it again. You can do this as often as you like.</li>
+      <li>The dashboard below has no time limit.</li>
     </ol>
   </div>
 </div>
+<h2 class="sec">Start with the dashboard</h2>
+<a class="hero" href="?key={k}&amp;go=dashboard">
+  <div><h3>Audit briefing dashboard</h3>
+  <p>One page: the 3 cases to audit first, the money at stake and how far the data can be trusted.
+  Stored in S3 in this account. It has no time limit and a short guided tour.</p></div>
+  <span class="go">Open the dashboard &rarr;</span>
+</a>
 <h2 class="sec">Open the AWS console</h2>
 <div class="grid">{cards}</div>
 <p class="tip"><b>Suggested path:</b> Step Functions (a full run) &rarr; S3 (the four zones) &rarr; Athena,
@@ -169,6 +178,13 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 34px; }
 .card p { flex: 1; margin: 6px 0 12px; color: var(--muted); font-size: 15px; }
 .card .open { font-weight: 700; color: var(--teal); }
 .tip { color: var(--muted); margin-top: 18px; }
+.hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; background: var(--teal-d); color: #fff;
+  border-radius: 14px; padding: 20px 24px; text-decoration: none; box-shadow: 0 2px 10px rgba(10,101,133,.25); }
+.hero:hover { background: var(--teal); }
+.hero > div { flex: 1 1 420px; }
+.hero h3 { font-size: 26px; }
+.hero p { margin: 6px 0 0; opacity: .92; }
+.hero .go { flex: none; background: #fff; color: var(--teal-d); font-weight: 700; border-radius: 20px; padding: 9px 18px; }
 footer { max-width: 1100px; margin: 0 auto; padding: 14px 18px 40px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 """
 

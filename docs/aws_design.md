@@ -46,7 +46,7 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 - **Encryption:** every object and every Athena result uses the project's KMS key. A bucket policy refuses requests that don't use TLS.
 - **Bucket:** public access is fully blocked and versioning is on. Overwritten versions are kept for 30 days and Athena results for 7.
 - **Least privilege:** no pipeline role can write to `raw/`, and none can delete anything. Each step writes only its own zone.
-- **Reviewer access:** a link opens the dashboard, read from S3 by a Lambda function, and its AWS console button opens a one-hour, read-only console session for the panel. The trade-off: the link works for anyone who has it, and the read-only role can see the raw evidence. That is acceptable only because the data is fictitious. Production would use IAM Identity Center with named users.
+- **Reviewer access:** a link opens a start page, served by a Lambda function, with the dashboard (read from S3) and links that each open a one-hour, read-only console session for the panel. The trade-off: the link works for anyone who has it, and the read-only role can see the raw evidence. That is acceptable only because the data is fictitious. Production would use IAM Identity Center with named users.
 - **Region:** the demo runs in `us-east-2` because my individual AWS account was assigned that region at sign-up, and only an account in an AWS organization can change it. Production would run in an organization account in `ca-central-1`, to keep Alberta tax data in Canada.
 
 ## Known gaps in the current build

@@ -85,7 +85,7 @@ scripts/load_evidence.sh         # uploads the 3 evidence files, 3 minutes apart
 
 Follow each run in Step Functions (`ifta-audit-pipeline`), then query the tables in Athena (workgroup `ifta-audit`, database `ifta_audit`, six saved queries). To remove the stack, empty the bucket including all object versions (console: Empty), then run `sam delete`.
 
-**Read-only access for the panel:** a private link in the submission email. It opens the dashboard, stored in S3, and the dashboard's **AWS console** button opens a one-hour, read-only console session.
+**Read-only access for the panel:** a private link in the submission email. It opens a start page with the dashboard, stored in S3, and links that each open a one-hour, read-only console session.
 
 ## Code map
 

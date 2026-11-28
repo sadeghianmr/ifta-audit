@@ -285,6 +285,14 @@ Resources:
               - Effect: Allow
                 Action: sts:AssumeRole
                 Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/ifta-audit-reviewer-role
+              - Sid: ReadTheDashboard
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub ${EvidenceBucket.Arn}/dashboard/*
+              - Sid: DecryptTheDashboard
+                Effect: Allow
+                Action: kms:Decrypt
+                Resource: !GetAtt EvidenceKey.Arn
       Tags:
         - { Key: project, Value: ifta-audit }
 
@@ -333,15 +341,16 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: ifta-audit-reviewer-link
-      Description: Turns the reviewer link into a one-hour read-only console session
+      Description: Opens the dashboard and hands out one-hour read-only console sessions
       CodeUri: aws/reviewer_link/
       Handler: app.handler
       Role: !GetAtt ReviewerLinkRole.Arn
-      MemorySize: 128
+      MemorySize: 256                       # the dashboard is about 3 MB
       Timeout: 15
       Environment:
         Variables:
           REVIEWER_ROLE_ARN: !GetAtt ReviewerRole.Arn
+          DASHBOARD_KEY: dashboard/dashboard.html
           REVIEWER_LINK_KEY: !Select [ 2, !Split [ "/", !Ref AWS::StackId ] ]   # the stack's UUID, never shared outside the link
       FunctionUrlConfig:
         AuthType: NONE                      # the key in the link is the check
@@ -632,7 +641,7 @@ Outputs:
   AthenaWorkGroup:
     Value: !Ref AthenaWorkGroup
   ReviewerLink:
-    Description: Send this to reviewers. Each visit opens a one-hour read-only console session.
+    Description: Send this to reviewers. It opens the dashboard; its AWS console button gives a one-hour read-only session.
     Value: !Sub
       - "${Url}?key=${Key}"
       - Url: !GetAtt ReviewerLinkFunctionUrl.FunctionUrl

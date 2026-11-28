@@ -1,4 +1,7 @@
-"""Reviewer link: turns a secret URL into a one-hour, read-only AWS console session.
+"""Reviewer link: opens the audit dashboard and hands out one-hour, read-only AWS console sessions.
+
+The link first shows the dashboard, read from the evidence bucket (dashboard/dashboard.html), with
+an "AWS console" button added to its header. That button leads to a menu of console pages.
 
 Accounts on the new AWS sign-up experience can't give IAM users a console password,
 so this follows AWS's "custom identity broker" pattern instead: assume a read-only
@@ -14,12 +17,15 @@ import urllib.parse
 import urllib.request
 
 import boto3
+from botocore.exceptions import ClientError
 
 ROLE_ARN = os.environ["REVIEWER_ROLE_ARN"]
 LINK_KEY = os.environ["REVIEWER_LINK_KEY"]
 BUCKET = os.environ["IFTA_BUCKET"]
 REGION = os.environ["AWS_REGION"]
 FEDERATION = "https://signin.aws.amazon.com/federation"
+DASHBOARD_KEY = os.environ.get("DASHBOARD_KEY", "dashboard/dashboard.html")
+CONSOLE_BUTTON = "<!--AWS_CONSOLE_BUTTON-->"   # placeholder in the dashboard's header
 
 CONSOLE = f"https://{REGION}.console.aws.amazon.com"
 PAGES = {
@@ -37,10 +43,14 @@ def handler(event, _context):
     if not hmac.compare_digest(key, LINK_KEY):
         return _page(403, "<p>This link is not valid.</p>")
 
-    home = f"https://{event['requestContext']['domainName']}/?key={key}"
-    page = PAGES.get(params.get("go", ""))
-    if page is None:
+    go = params.get("go", "")
+    if go == "":
+        return _dashboard(key)              # the link opens the dashboard first
+    page = PAGES.get(go)
+    if page is None:                        # go=console (or anything unknown): the console menu
         return _page(200, _landing(key))
+
+    home = f"https://{event['requestContext']['domainName']}/?key={key}&go=console"
 
     source_ip = event["requestContext"].get("http", {}).get("sourceIp", "unknown")
     link = _console_link(page[2], issuer=home, session_name=f"reviewer-{source_ip}")
@@ -66,8 +76,23 @@ def _console_link(destination, issuer, session_name):
     })
 
 
+def _dashboard(key):
+    try:
+        obj = boto3.client("s3").get_object(Bucket=BUCKET, Key=DASHBOARD_KEY)
+    except ClientError:
+        return _page(200, "<p>The dashboard has not been uploaded yet.</p>" + _landing(key))
+    body = obj["Body"].read().decode("utf-8")
+    button = f'<a class="btn" href="?key={html.escape(key)}&amp;go=console">AWS console &#8599;</a>'
+    return {
+        "statusCode": 200,
+        "headers": {"Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store"},
+        "body": body.replace(CONSOLE_BUTTON, button, 1),
+    }
+
+
 def _landing(key):
-    rows = "".join(
+    dash = f'<li><a href="?key={html.escape(key)}">Dashboard</a> <span>the one-page audit briefing, stored in S3</span></li>'
+    rows = dash + "".join(
         f'<li><a href="?key={html.escape(key)}&go={name}">{title}</a> <span>{html.escape(note)}</span></li>'
         for name, (title, note, _) in PAGES.items()
     )

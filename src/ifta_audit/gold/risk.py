@@ -69,7 +69,7 @@ def record_risk(flags: pd.DataFrame, confidence: dict[str, float]) -> pd.DataFra
             "record_id": rid,
             "risk_points": round(score, 1),
             "confidence": conf,
-            # a finding on a record we trust is worth acting on first; one on a shaky record needs checking first
+            # a finding on a trusted record is worth acting on first; one on a shaky record needs checking first
             "priority": round(score * (0.6 + 0.4 * (conf if conf is not None else 100) / 100), 1),
             "findings": "; ".join(dict.fromkeys(top.code)),
             "top_reason": top.reason.iloc[0],

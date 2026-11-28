@@ -82,7 +82,7 @@ Three things don't add up:
 
 **What it means:** at least one of the two trips and its receipt is probably not genuine. Both fills are also car-sized gasoline, so the vehicle is unlikely to be an IFTA-qualified truck.
 
-**How sure we are:** all of these values were read cleanly. The trip scores 90.8 out of 100 and each receipt 90.5, all in the High confidence band. This is a business problem, not a scanning error.
+**How reliable the reading is:** all of these values were read cleanly. The trip scores 90.8 out of 100 and each receipt 90.5, all in the High confidence band. This is a business problem, not a scanning error.
 
 ### Kilometres moved out of BC: Log 2, Agassiz to Hinton, 25 April 2022
 

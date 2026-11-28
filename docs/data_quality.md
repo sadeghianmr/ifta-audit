@@ -95,7 +95,7 @@ Multi-stop trips (44), earlier reviewer highlights (17), handwritten notes on th
 
 | | Extraction error (EXT) | Business anomaly (BUS) |
 |---|---|---|
-| Question | Did we read the document correctly? | Does the document suggest underpayment? |
+| Question | Was the document read correctly? | Does the document suggest underpayment? |
 | Typical cause | Poor scan, handwriting, formula, missing field | Distance moved between provinces, fuel with no travel, a copied receipt |
 | Effect | Lowers the confidence score | Adds risk points and builds audit cases |
 | Auditor action | Check the value against the image | Ask the carrier for supporting records |

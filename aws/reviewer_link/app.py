@@ -18,6 +18,7 @@ import urllib.parse
 import urllib.request
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 ROLE_ARN = os.environ["REVIEWER_ROLE_ARN"]
@@ -28,6 +29,29 @@ FEDERATION = "https://signin.aws.amazon.com/federation"
 DASHBOARD_KEY = os.environ.get("DASHBOARD_KEY", "dashboard/dashboard.html")
 REPO_URL = os.environ.get("REPO_URL", "https://github.com/sadeghianmr/ifta-audit")
 CONSOLE_BUTTON = "<!--AWS_CONSOLE_BUTTON-->"   # placeholder in the dashboard's header
+DOCS_PREFIX = "dashboard/docs/"                  # uploaded by scripts/publish.sh
+
+# The submission's documents, grouped for reviewers: (category, [(id, title, note, file)])
+DOCS = [
+    ("Presentation and briefing", [
+        ("slides", "Presentation slides", "24 slides, as PDF", "ifta-audit_slides.pdf"),
+        ("d7", "7 · Executive briefing", "1 page: findings, observations, actions", "7_executive_briefing.pdf"),
+    ]),
+    ("How it was built", [
+        ("d1", "1 · Solution architecture", "Diagram, components, data flow, scaling", "1_solution_architecture.pdf"),
+        ("d2", "2 · Implementation", "Folders, pipeline steps, where to find each part", "2_implementation.pdf"),
+    ]),
+    ("The data", [
+        ("d3", "3 · Data quality assessment", "Issues, handling, assumptions, limits", "3_data_quality_assessment.pdf"),
+        ("d4", "4 · ML-ready dataset", "Schema, lineage, confidence scoring", "4_ml_ready_dataset.pdf"),
+        ("d5", "5 · Feature engineering", "Features and why they matter for IFTA", "5_feature_engineering.pdf"),
+    ]),
+    ("Results", [
+        ("d6", "6 · Analytics and ML results", "Methods, findings, recommendations", "6_analytics_ml_results.pdf"),
+        ("d8", "8 · Audit prioritization", "The three cases to audit first, and why", "8_audit_prioritization.pdf"),
+    ]),
+]
+DOC_FILES = {i: (t, f) for _, items in DOCS for i, t, _, f in items}
 
 CONSOLE = f"https://{REGION}.console.aws.amazon.com"
 PAGES = {
@@ -53,6 +77,8 @@ def handler(event, _context):
     go = params.get("go", "")
     if go == "dashboard":
         return _dashboard(key)
+    if go == "doc" and params.get("id") in DOC_FILES:
+        return _document(params["id"], download=params.get("dl") == "1")
     page = PAGES.get(go)
     if page is None:                        # no go (the link itself), or anything unknown: the start page
         return _html(200, _console_page(key))
@@ -89,11 +115,22 @@ def _read_dashboard():
         return None
 
 
+def _document(doc_id, download=False):
+    """Redirect to a short-lived S3 link, so the PDF opens straight from the bucket."""
+    _, name = DOC_FILES[doc_id]
+    s3 = boto3.client("s3", region_name=REGION, config=Config(signature_version="s3v4"))
+    url = s3.generate_presigned_url("get_object", ExpiresIn=3600, Params={
+        "Bucket": BUCKET, "Key": DOCS_PREFIX + name, "ResponseContentType": "application/pdf",
+        "ResponseContentDisposition": f'{"attachment" if download else "inline"}; filename="{name}"'})
+    return {"statusCode": 302, "headers": {"Location": url, "Cache-Control": "no-store"}, "body": ""}
+
+
 def _dashboard(key):
     body = _read_dashboard()
     if body is None:
         return _html(200, _console_page(key, note="The dashboard has not been uploaded yet."))
-    button = f'<a class="btn" href="?key={html.escape(key)}">AWS console &#8599;</a>'
+    k = html.escape(key)
+    button = f'<a class="btn" href="?key={k}">AWS console and documents</a>'
     return _html(200, body.replace(CONSOLE_BUTTON, button, 1))
 
 
@@ -109,6 +146,11 @@ def _console_page(key, note=""):
     actions = (f'<a class="btn pri" href="?key={k}&amp;go=dashboard">Dashboard</a>'
                f'<a class="btn" href="{html.escape(REPO_URL)}" target="_blank" rel="noopener">GitHub &#8599;</a>')
     note_html = f'<p class="warn">{html.escape(note)}</p>' if note else ""
+    docs = "".join(
+        f'<div class="cat"><h3>{html.escape(cat)}</h3>' + "".join(
+            f'<button class="doc" data-id="{i}" data-title="{html.escape(t)}"><b>{html.escape(t)}</b>'
+            f'<span>{html.escape(n)}</span></button>' for i, t, n, _ in items) + '</div>'
+        for cat, items in DOCS)
     main = f"""<main>{note_html}
 <div class="notice" role="note">
   <div class="badge">1 h</div>
@@ -117,26 +159,50 @@ def _console_page(key, note=""):
     <p>The links below open the AWS console with a <b>read-only</b> session. You can look at everything
     and run the saved Athena queries, but you can't change or delete anything.</p>
     <ol>
-      <li>Click a page below. The AWS console opens in a new tab, signed in for <b>one hour</b>.</li>
+      <li>Click a page below. The console opens in a new tab, signed in for <b>one hour</b>.</li>
       <li>When the hour is up, the console signs you out.</li>
       <li>For another hour, copy this page's address (or the link in the email) into a <b>new private
       window</b> and open it again. You can do this as often as you like.</li>
-      <li>The dashboard below has no time limit.</li>
+      <li>The dashboard and the documents below have no time limit.</li>
     </ol>
   </div>
 </div>
-<h2 class="sec">Start with the dashboard</h2>
+<h2 class="sec">Open the AWS console</h2>
+<div class="grid">{cards}</div>
+<p class="tip"><b>Suggested path:</b> Step Functions (a full run) &rarr; S3 (the four zones) &rarr; Athena,
+saved query <i>1 audit priorities</i>.</p>
+<h2 class="sec">The dashboard</h2>
 <a class="hero" href="?key={k}&amp;go=dashboard">
   <div><h3>Audit briefing dashboard</h3>
   <p>One page: the 3 cases to audit first, the money at stake and how far the data can be trusted.
   Stored in S3 in this account. It has no time limit and a short guided tour.</p></div>
   <span class="go">Open the dashboard &rarr;</span>
 </a>
-<h2 class="sec">Open the AWS console</h2>
-<div class="grid">{cards}</div>
-<p class="tip"><b>Suggested path:</b> Step Functions (a full run) &rarr; S3 (the four zones) &rarr; Athena,
-saved query <i>1 audit priorities</i>.</p>
+<h2 class="sec">Documents</h2>
+<p class="lead">Every deliverable as a short PDF, grouped by topic. Click one to read it here; no time limit.</p>
+<div class="docs">{docs}</div>
 </main>
+<div id="viewer" role="dialog" aria-modal="true" aria-label="Document"><div class="vbox">
+  <div class="vbar"><b id="vtitle"></b><span class="vsp"></span>
+    <a id="vnew" target="_blank" rel="noopener">Open in new tab &#8599;</a><a id="vdl">Download</a>
+    <button id="vx" aria-label="Close">&#10005;</button></div>
+  <iframe id="vframe" title="Document"></iframe>
+</div></div>
+<script>
+const K = {json.dumps(key)};
+const V = document.getElementById('viewer'), F = document.getElementById('vframe');
+function openDoc(id, title) {{
+  const u = '?key=' + encodeURIComponent(K) + '&go=doc&id=' + id;
+  document.getElementById('vtitle').textContent = title;
+  document.getElementById('vnew').href = u; document.getElementById('vdl').href = u + '&dl=1';
+  F.src = u; V.classList.add('open'); document.body.style.overflow = 'hidden';
+}}
+function closeDoc() {{ V.classList.remove('open'); F.src = 'about:blank'; document.body.style.overflow = ''; }}
+document.querySelectorAll('.doc').forEach(b => b.addEventListener('click', () => openDoc(b.dataset.id, b.dataset.title)));
+document.getElementById('vx').addEventListener('click', closeDoc);
+V.addEventListener('click', e => {{ if (e.target === V) closeDoc(); }});
+document.addEventListener('keydown', e => {{ if (e.key === 'Escape') closeDoc(); }});
+</script>
 <footer>Region us-east-2 (Ohio) &middot; read-only role <code>ifta-audit-reviewer-role</code> &middot;
 every visit is logged in AWS CloudTrail &middot; code: <a href="{html.escape(REPO_URL)}" target="_blank" rel="noopener">{html.escape(REPO_URL.split('://')[-1])}</a></footer>"""
     return _doc("AWS workspace", actions, main, fonts)
@@ -178,6 +244,22 @@ main { max-width: 1100px; margin: 0 auto; padding: 22px 18px 34px; }
 .card p { flex: 1; margin: 6px 0 12px; color: var(--muted); font-size: 15px; }
 .card .open { font-weight: 700; color: var(--teal); }
 .tip { color: var(--muted); margin-top: 18px; }
+.lead { margin: -4px 0 12px; color: var(--muted); }
+.docs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.cat { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px 14px 10px; }
+.cat h3 { font-size: 18px; color: var(--teal-d); margin-bottom: 8px; }
+.doc { display: block; width: 100%; text-align: left; background: #F2F8FA; border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 12px; margin: 0 0 8px; cursor: pointer; font: inherit; color: var(--ink); }
+.doc:hover { border-color: var(--teal); background: var(--tint); }
+.doc b { display: block; font-size: 16px; } .doc span { display: block; font-size: 13.5px; color: var(--muted); }
+#viewer { position: fixed; inset: 0; z-index: 50; background: rgba(10,30,40,.55); display: none; padding: 24px; }
+#viewer.open { display: block; }
+.vbox { background: #fff; border-radius: 14px; height: 100%; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; }
+.vbar { display: flex; align-items: center; gap: 14px; padding: 10px 16px; background: var(--teal-d); color: #fff; }
+.vbar b { font-family: var(--head); font-weight: 400; font-size: 19px; } .vsp { flex: 1; }
+.vbar a { color: #fff; font-size: 15px; border: 1.5px solid rgba(255,255,255,.7); border-radius: 18px; padding: 4px 12px; text-decoration: none; }
+#vx { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; }
+#vframe { flex: 1; border: 0; width: 100%; }
 .hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; background: var(--teal-d); color: #fff;
   border-radius: 14px; padding: 20px 24px; text-decoration: none; box-shadow: 0 2px 10px rgba(10,101,133,.25); }
 .hero:hover { background: var(--teal); }

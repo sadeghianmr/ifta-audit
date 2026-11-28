@@ -47,7 +47,7 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 - **Bucket:** public access is fully blocked and versioning is on. Overwritten versions are kept for 30 days and Athena results for 7.
 - **Least privilege:** no pipeline role can write to `raw/`, and none can delete anything. Each step writes only its own zone.
 - **Reviewer access:** a link opens a one-hour, read-only console session for the panel. The trade-off: the link works for anyone who has it, and the read-only role can see the raw evidence. That is acceptable only because the data is fictitious. Production would use IAM Identity Center with named users.
-- **Region:** the demo runs in `us-east-2` because the new AWS sign-up fixes the region. Production would use `ca-central-1` to keep Alberta tax data in Canada.
+- **Region:** the demo runs in `us-east-2` because my individual AWS account was assigned that region at sign-up, and only an account in an AWS organization can change it. Production would run in an organization account in `ca-central-1`, to keep Alberta tax data in Canada.
 
 ## Known gaps in the current build
 
@@ -121,7 +121,7 @@ Storage assumes raw in S3 Standard at about $0.023 per GB-month, and bronze page
 - **Processing:** gold is rewritten in **PySpark**, so the Glue workers share the work. Runs process only new partitions.
 - **Tables:** silver and gold move to **Apache Iceberg**, partitioned by quarter. Updates are safe, and table metadata replaces the crawlers.
 - **Storage:** bronze page images are deleted after 30 days, since they can be rebuilt from raw, and Textract JSON is gzipped. Bronze drops from about 4 TB to about 0.1 TB.
-- **Review:** **Amazon A2I** sends Low-confidence fields to a human queue, and the answers are kept as labels. At today's rate 14% of records need a person, which is 14M at 100M files, so the queue is ranked by dollars at stake × low confidence. Reviewers work from the top, and a random sample of the rest measures the error rate.
+- **Review:** **Amazon A2I** sends Low-confidence fields to a human queue, and the answers are kept as labels. At today's rate 14% of records need a person, which is 14M at 100M files, so the queue is ranked by dollars at stake × low confidence. Reviewers work from the top, and a random sample of the rest measures the error rate. An LLM on **Amazon Bedrock** can act as a second reader before that queue: for a Medium record whose only flags are reading flags, it compares the value with the page crop and saves a verdict and a reason as a flag, never a new value. A match is accepted, anything else goes to a person, and a sample of accepted records is re-checked. It must use a model hosted in `ca-central-1`, because cross-Region inference can send requests to US Regions. It is tested against reviewer labels before it clears anything.
 - **Cost:** about $2K at 100K files and $18K at 1M for OCR; $25 to $115 a month for storage.
 
 ### Tier 3: 1M to 10M files

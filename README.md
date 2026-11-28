@@ -36,7 +36,7 @@ The evidence: 14 fuel receipt photos (`Fuel_Invoices.docx`); **Log 1**, a typed 
 | 4 | ML-ready dataset: schema, lineage, confidence | [dataset.md](docs/dataset.md), [data_dictionary.csv](docs/data_dictionary.csv), [confidence_scoring.md](docs/confidence_scoring.md) |
 | 5 | Feature engineering | [features.md](docs/features.md) |
 | 6 | Analytics and ML results | [findings.md](docs/findings.md), [anomaly_detection.ipynb](notebooks/anomaly_detection.ipynb) |
-| 7 | Executive briefing | Presentation slides (sent with this submission); one-page version: [findings summary](docs/findings.md#summary) |
+| 7 | Executive briefing | Presentation slides (sent with this submission); interactive dashboard: [dashboard.html](docs/dashboard.html) (download and open in a browser; it works offline); one-page version: [findings summary](docs/findings.md#summary) |
 | 8 | Top 3 to audit, with justification | [findings.md](docs/findings.md#top-3-to-audit-first) |
 | | AWS choices, 10K to 100M scaling, future state | [aws_design.md](docs/aws_design.md) |
 
@@ -62,6 +62,7 @@ source .venv/bin/activate                # Windows: .venv\Scripts\activate
 pip install -r requirements.txt jupyter
 python run_pipeline.py --mode local      # writes data/silver/ and data/gold/; MLflow runs go to mlflow.db
 pytest                                   # 15 tests
+python analysis/build_dashboard.py       # rebuilds docs/dashboard.html from the tables
 ```
 
 - **Notebooks** are saved with their outputs, so they can be read on GitHub without running anything. `audit_queries.ipynb` runs the six audit queries and rebuilds the tables if they're missing. `anomaly_detection.ipynb` needs the pipeline to have run first.

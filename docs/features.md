@@ -7,7 +7,7 @@
 - **All five features the brief asks for are built:** fuel per km, cost per km, trips without nearby fuel, fuel against distance by jurisdiction, and daily, weekly and monthly trends.
 - **The rebuilt quarterly IFTA return is the feature that matters most.** It shows where the money is. Disallowing the unsupported fuel credit adds $5,722; correcting the province split adds $47.
 - **Ten more features test the main ways to underpay:** kilometres moved to a lower-tax province, fuel claimed with no travel or no receipt, and inflated distance.
-- **Most features feed a rule or a model.** Cost per km, `fuel_nearby` and the share columns are for review only; no rule uses them yet.
+- **Most features feed a rule or a model.** Cost per km, `fuel_nearby` and the monthly share columns (`bc_share_km`, `bc_share_fuel`) are for review only; no rule uses them yet.
 - **Coverage depends on the log.** Log 2 has a province split and fuel entries, so the jurisdiction, trend and model features apply to it. Log 1 is matched to receipts trip by trip.
 
 ## How IFTA tax works, in one line

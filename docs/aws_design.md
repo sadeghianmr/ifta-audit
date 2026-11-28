@@ -13,9 +13,11 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 
 1. **Land:** evidence is uploaded to `raw/` in the encrypted bucket. EventBridge sees the new object and starts Step Functions.
 2. **Extract:** the `ingest` Lambda registers each file with its SHA-256, takes the images out of the Word file and renders the PDF pages. The `extract` Lambda sends images to Textract and reads the Excel log cell by cell. Output goes to `bronze/`.
-3. **Normalize:** the silver Glue job parses every document, standardizes values, runs single-record checks and scores confidence. Output goes to `silver/`.
+3. **Normalize (clean):** the silver Glue job parses every document, standardizes values, runs single-record checks and scores confidence. Output goes to `silver/`.
 4. **Detect:** the gold Glue job compares sources, builds features, runs the rules and the anomaly models, and builds the audit cases. Output goes to `gold/`.
-5. **Serve:** two crawlers register the 13 tables in the Glue Data Catalog, and auditors query them in Athena.
+5. **Serve (query):** two crawlers register the 13 tables in the Glue Data Catalog, and auditors query them in Athena.
+
+**Zones:** `raw` = files as received; `bronze` = OCR output and page images; `silver` = cleaned, checked records; `gold` = features, flags and audit cases.
 
 ## What each service does and why
 
@@ -46,7 +48,7 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 - **Encryption:** every object and every Athena result uses the project's KMS key. A bucket policy refuses requests that don't use TLS.
 - **Bucket:** public access is fully blocked and versioning is on. Overwritten versions are kept for 30 days and Athena results for 7.
 - **Least privilege:** no pipeline role can write to `raw/`, and none can delete anything. Each step writes only its own zone.
-- **Reviewer access:** a link opens a start page, served by a Lambda function, with the dashboard (read from S3) and links that each open a one-hour, read-only console session for the panel. The trade-off: the link works for anyone who has it, and the read-only role can see the raw evidence. That is acceptable only because the data is fictitious. Production would use IAM Identity Center with named users.
+- **Reviewer access:** a link opens a start page, served by a Lambda function, with the dashboard, the slides and the deliverable PDFs (read from S3) and links that each open a one-hour, read-only console session for the panel. The trade-off: the link works for anyone who has it, and the read-only role can see the raw evidence. That is acceptable only because the data is fictitious. Production would use IAM Identity Center with named users.
 - **Region:** the demo runs in `us-east-2` because my individual AWS account was assigned that region at sign-up, and only an account in an AWS organization can change it. Production would run in an organization account in `ca-central-1`, to keep Alberta tax data in Canada.
 
 ## Known gaps in the current build
@@ -124,7 +126,7 @@ Storage assumes raw in S3 Standard at about $0.023 per GB-month, and bronze page
 - **Processing:** gold is rewritten in **PySpark**, so the Glue workers share the work. Runs process only new partitions.
 - **Tables:** silver and gold move to **Apache Iceberg**, partitioned by quarter. Updates are safe, and table metadata replaces the crawlers.
 - **Storage:** bronze page images are deleted after 30 days, since they can be rebuilt from raw, and Textract JSON is gzipped. Bronze drops from about 4 TB to about 0.1 TB.
-- **Review:** **Amazon A2I** sends Low-confidence fields to a human queue, and the answers are kept as labels. At today's rate 14% of records need a person, which is 14M at 100M files, so the queue is ranked by dollars at stake × low confidence. Reviewers work from the top, and a random sample of the rest measures the error rate. An LLM on **Amazon Bedrock** can act as a second reader before that queue: for a Medium record whose only flags are reading flags, it compares the value with the page crop and saves a verdict and a reason as a flag, never a new value. A match is accepted, anything else goes to a person, and a sample of accepted records is re-checked. It must use a model hosted in `ca-central-1`, because cross-Region inference can send requests to US Regions. It is tested against reviewer labels before it clears anything. Neither the LLM nor A2I is built yet: 22 records need their reading checked today, so a person is faster.
+- **Review:** **Amazon A2I** sends Low-confidence fields to a human queue, and the answers are kept as labels. At today's rate 14% of records need a person (22 of 155), which is at least 14M records at 100M files (more where a file holds several records), so the queue is ranked by dollars at stake × low confidence. Reviewers work from the top, and a random sample of the rest measures the error rate. An LLM on **Amazon Bedrock** can act as a second reader before that queue: for a Medium record whose only flags are reading flags, it compares the value with the page crop and saves a verdict and a reason as a flag, never a new value. A match is accepted, anything else goes to a person, and a sample of accepted records is re-checked. It must use a model hosted in `ca-central-1`, because cross-Region inference can send requests to US Regions. It is tested against reviewer labels before it clears anything. Neither the LLM nor A2I is built yet: 22 records need their reading checked today, so a person is faster.
 - **Cost:** about $2K at 100K files and $18K at 1M for OCR; $25 to $115 a month for storage.
 
 ### Tier 3: 1M to 10M files

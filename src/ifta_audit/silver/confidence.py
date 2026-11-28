@@ -14,7 +14,7 @@ score = 100 x (0.35 extraction + 0.25 consistency + 0.25 completeness + 0.15 rel
 capped at 79 (Medium) when the record fails its own arithmetic or is missing a key value
 (date, odometers, distance, litres), and at 50 (Low) when a key value can't be read at all.
 Bands: High >= 80, Medium 60-79, Low < 60. The weights and caps were chosen by comparing ten
-schemes against reviewer labels; see analysis/compare_confidence_schemes.py.
+schemes against expected bands set by an LLM; see analysis/compare_confidence_schemes.py.
 """
 from __future__ import annotations
 

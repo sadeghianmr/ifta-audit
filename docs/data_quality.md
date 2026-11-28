@@ -39,7 +39,7 @@
 | Receipt type | 2 | DUPLICATE reprint; pre-authorization slip | Flagged; lowers reliability |
 | Duplicate page | 1 (17 rows) | Page 6 repeats all 17 trips of page 5 | Rows kept in silver, left out of gold |
 | OCR misread | 1 caught (3 on receipt 1) | Date read as 2022-08-18 at 99.98%; the receipt and its trip say 08-10. The same 0-to-8 misread hit the postal code (now flagged as reshaped) and the phone number (not caught). | Date kept as read; receipt matched to the trip by a stated rule ("one misread digit") and flagged |
-| Other | 4 | Low OCR confidence, a date typed as text, a non-fuel item, pages out of date order | Flagged low or medium |
+| Other | 4 | Low OCR confidence (below 80% on the date, litres or total), a date typed as text, a non-fuel item, pages out of date order | Flagged low or medium |
 
 ### Possible business problems (BUS, 68 flags)
 
@@ -108,7 +108,7 @@ Multi-stop trips (44), earlier reviewer highlights (17), handwritten notes on th
 | **Medium or Low confidence** | Check the image (fuel read as "q63") | Check the reading, then judge (receipt 13: date unreadable, no trip) |
 
 **Borderline cases:**
-- **Receipt 13** is the only record with both kinds of flag. Its unreadable station and date (EXT) are why it can't be tied to a trip (BUS).
+- **Receipt 13** shows how the two kinds can be linked: its unreadable station and date (EXT) are why it can't be tied to a trip (BUS). Check the image before treating it as a business problem.
 - **The overwritten fuel entry** is EXT because the value is uncertain. It would become BUS if the higher reading proved real.
 - **Receipt arithmetic that doesn't add up** is scored as EXT only, but it could also mean an altered receipt.
 

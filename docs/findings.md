@@ -30,7 +30,7 @@ The evidence: 14 fuel receipt photos (`Fuel_Invoices.docx`); **Log 1**, a typed 
 | Kilometres moved between provinces | +$21 (Q1) | +$26 (Q2 +$68, Q1 −$42) | +$47 |
 | **Net exposure** | **$3,208** | **$2,560** | **$5,768** |
 
-This assumes the carrier's return claimed credit for the fuel on its sheets; the return itself is not in the package. The case score uses $5,790: the credit plus the one trip that moved kilometres out of BC. The two trips that moved kilometres *into* BC raise the carrier's own tax, which points to clerical slips rather than intent.
+This assumes the carrier's return claimed credit for the fuel on its sheets; the return itself is not in the package. Amounts are rounded to the dollar, so some totals differ from the sum of their parts by $1. The case score uses $5,790: the credit plus the one trip that moved kilometres out of BC. The two trips that moved kilometres *into* BC raise the carrier's own tax, which points to clerical slips rather than intent.
 
 | Scenario for the Log 2 truck (Q1 and Q2 2022) | Tax owed | Change |
 |---|---|---|
@@ -61,7 +61,7 @@ The receipt-generator evidence on receipt 5 comes from the image's description i
 ## Recommendations
 
 1. **Open case 1 now.** Ask for fuel receipts or fleet-card statements for Q1 and Q2 2022, and ELD or GPS data for the 3 trips with implausible province splits. Without receipts, the $5,722 credit is not supported under IFTA's fuel-record rules (P550).
-2. **Ask about cases 2 and 3 in the same request.** Neither carries tax at stake, but both test whether the carrier's evidence can be relied on.
+2. **Ask about cases 2 and 3 in the same request.** Neither carries material tax at stake, but both test whether the carrier's evidence can be relied on.
 3. **Treat Log 1 as outside IFTA until shown otherwise.** It mixes several vehicles and car-sized gasoline fills. Ask which vehicles are IFTA-qualified.
 4. **Require a vehicle ID on every receipt and log.** Without it, fuel can only be linked to trips by place and date, and every finding here is weaker for it.
 5. **Record the outcome of each case,** so the confidence and risk weights can be calibrated instead of set by judgement.
@@ -98,7 +98,7 @@ To see every value of a record next to the text and cell it came from, run Athen
 - **Points:** high 40, medium 20, low 5 per kind of finding. Each repeat of the same finding adds 10%, and every $100 at stake adds 1 point, up to 40.
 - **Records that point at each other form one case:** a receipt and its trip, two trips with the same odometer readings, a receipt and its copy. All fuel with no travel is one case, and the Log 2 truck is one case. That gives 15 cases, covering the 47 records with business findings (of 155) plus 3 findings about a whole log or month.
 - **The top 3 covers three different problems:** the strongest case of each kind. A second case of the same kind is shown only if it scores at least half as much: here, Log 1 row 18 next to case 2.
-- **Sensitivity:** each severity's points were halved, doubled or switched off, along with equal points, the repeat bonus and the dollar settings. The top 3 was unchanged in 14 of 16 changes. With high findings switched off, the third case becomes Log 1 row 8. With medium findings off, case 2 moves to first. Script: `analysis/ranking_sensitivity.py`.
+- **Sensitivity:** each severity's points were halved, doubled or switched off, along with equal points, the repeat bonus and the dollar settings. The top 3 was unchanged in 14 of 16 changes. With high findings switched off, case 2 drops out (its main findings are all high), case 3 moves to second and Log 1 row 8 comes in third. With medium findings off, case 2 moves to first. Script: `analysis/ranking_sensitivity.py`.
 
 Code: `src/ifta_audit/gold/risk.py`. Athena saved query: *1 audit priorities*.
 
@@ -121,7 +121,7 @@ Together: 68 business findings, 35 of them in Log 2.
 - **Vote:** a trip is reported only when at least 2 of the 3 models mark it among their top 5%. Each model marked 6 trips, and 4 reached agreement.
 - **What it adds:** all 4 were already flagged by rules. The models use many of the same features as the rules, so agreement is expected and adds little new evidence. Two of the 4 are short loop trips around Nisku that may well be legitimate. The models are kept as a second check, and for patterns no rule describes once there is more data. Their flags are low severity.
 - **Behaviour groups:** 4 groups, the largest "AB-BC cross-border, long haul" (52 trips). See `docs/figures/behaviour_groups.png`.
-- **Where it runs:** inside the Glue gold job on AWS, and locally, where each run is logged to MLflow. Walkthrough: `notebooks/anomaly_detection.ipynb`.
+- **Where it runs:** inside the Glue gold job on AWS, and locally. Local runs are logged to MLflow; it isn't installed on Glue, so AWS runs aren't tracked yet. Walkthrough: `notebooks/anomaly_detection.ipynb`.
 
 ## IFTA return rebuilt for the Log 2 truck
 
@@ -130,7 +130,7 @@ Together: 68 business findings, 35 of them in Log 2.
 | 2022Q1 | 57 | 51,130 | 28,080 | 54.9 | 11,730 | 11,442 | −$21.69 | $4,138 |
 | 2022Q2 | 60 | 48,980 | 24,791 | 50.6 | 16,170 | 16,650 | +$68.05 | $1,584 |
 
-- The province split moves little tax. In Q1 the carrier over-reported BC slightly, so the Q1 net goes against the carrier.
+- The province split moves little tax. In Q1 two trips logged more BC kilometres than their routes allow, which raised the carrier's own tax, so correcting Q1 lowers the tax owed by $21.69. In Q2 the Agassiz to Hinton trip moved 480 km out of BC (+$68.05).
 - **The exposure is the unsupported credit.**
 - The totals leave out one Q2 fuel entry that was overwritten by hand (463 or 963 L). Including it would raise Q2 BC tax by $43 or $89.
 
@@ -144,5 +144,5 @@ Athena saved query: *3 quarterly IFTA return rebuilt*.
 | No vehicle IDs | High | Receipts are linked to trips by place and date only, and a different link would change some findings | Ask for a vehicle ID on every receipt and every log |
 | Route distances are estimates | Medium | From a place list and road factors, not a routing engine. Short multi-stop trips can legitimately run longer, so those flags are low severity. The route z-score compares a trip with as few as 4 trips on the same route. | Ask for GPS or logbook (ELD) records for the flagged trips |
 | No past audit outcomes | Medium | One carrier, three documents, 155 records. The scores rank this package; they are not calibrated. The models have no labels, so they serve as a second check on the rules. | Record each audit outcome and recalibrate |
-| Handwriting on the scanned log came from a visual review | Low | Textract marked every word as printed, so `reference/manual_review.csv` adds the handwritten entries. The receipts had no such review. | An Amazon A2I review queue in production |
+| Handwriting on the scanned log came from a visual review | Low | Textract marked every word as printed, so `reference/manual_review.csv` adds the handwritten entries. The receipts had no such review, so a misread there can go unnoticed: Textract misread three digits on receipt 1 at over 99% confidence, and only the date was caught. | An Amazon A2I review queue in production |
 | The prototype ran in `us-east-2` | Low today | My individual AWS account is fixed to that region. The data is fictitious. | Production: an organization account in `ca-central-1`, data handled as Protected B, a privacy impact assessment |

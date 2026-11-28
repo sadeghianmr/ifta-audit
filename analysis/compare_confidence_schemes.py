@@ -1,9 +1,9 @@
-"""Compare confidence scoring schemes against reviewer labels.
+"""Compare confidence scoring schemes against expected bands.
 
-The labels in reference/confidence_review_labels.csv are one reviewer's judgement of each
-record, written from the source documents. Records not listed are clean trip-sheet rows
+The expected bands in reference/confidence_review_labels.csv were set by an LLM (large language
+model) that read the source document of each record and wrote a reason. Records not listed are clean trip-sheet rows
 judged High. The duplicate page is left out because it is excluded from totals anyway.
-This is a sanity check on the design, not a calibration: 155 records, one reviewer.
+This is a sanity check on the design, not a calibration: 155 records, one set of expected bands.
 
 Run from the repository root after the silver step: python analysis/compare_confidence_schemes.py
 """

@@ -5,7 +5,7 @@
 - **What is built:** a serverless, event-driven pipeline in `us-east-2`, defined in one SAM template (`template.yaml`). Uploading evidence to S3 starts it. It was deployed and ran end to end on the case data: 3 files, 24 documents, 21 OCR pages.
 - **Built to prove the design, not the volume.** Each upload rebuilds every table, and the Glue jobs run pandas on a single node. That is fine for the case, but it stops working at a few hundred files.
 - **The path to 100 million files keeps the same zones, steps and tables.** At each tier it changes how work is batched, how OCR is called, where the joins run and how storage is tiered. See [Scaling](#scaling-from-10k-to-100m-files).
-- **OCR drives both cost and throughput.** At list price, Textract is about $0.01 a page, so 100M files is $1.6M at 2 pages a file and about $5.6M at the case's 7. The default quotas are as low as 1 receipt a second, so a quota increase is needed before go-live, not at the end.
+- **OCR drives both cost and throughput.** Above 1M pages a month, the receipt and table readers cost $0.008 to $0.01 a page, so 100M files is about $1.6M to $2.0M at 2 pages a file, and 3.5 times that at the case's 7. Reading plain text first cuts this by about 75% ([tier 4](#tier-4-10m-to-100m-files)). The default quotas are as low as 1 receipt a second, so a quota increase is needed before go-live, not at the end.
 
 Architecture diagram: [figures/architecture.png](figures/architecture.png).
 
@@ -57,6 +57,9 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 | Glue jobs run pandas on the driver | Extra workers add cost but no speed | PySpark for gold (tier 2) |
 | The Lambda steps retry, but Glue steps retry only when another run is active, and crawlers are started but not awaited | A failed Glue job stops the run with no alert | A `Catch` on every step → SNS, plus a CloudWatch alarm on failed executions |
 | Overwritten versions expire after 30 days, and there is no Object Lock | Evidence could be lost after an overwrite | A separate raw-evidence bucket with Object Lock default retention (tier 1) |
+| A rerun overwrites the gold partitions it writes, but doesn't clear the ones it no longer writes | Rows from an earlier run can stay in a table | Clear each table's prefix before writing, or use Iceberg overwrites (tier 2) |
+| Saved Textract output is looked up by document ID, which comes from the file name | A changed file uploaded under the same name would reuse the old OCR | Key the saved output by SHA-256, through the tier 1 registry |
+| 15 tests, only 2 of them on the parsers | A layout change in a new document could break parsing unnoticed | Parser tests on sample pages of each document type |
 
 **Cost of one full run:** about $0.60. Textract is about $0.25 for the 21 pages. The two crawlers are about $0.30, because each has a 10-minute minimum. The Glue jobs cost a few cents. Reruns skip Textract for documents that already have saved output. Idle cost is a few dollars a month.
 
@@ -70,7 +73,7 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 | Raw size | about 1 MB per file | Case files: 2.7 MB for 3 files |
 | Bronze as built | about 2 MB per page: page image 1.6 MB, Textract JSON 0.37 MB | Measured on the 21 case pages; 15 times the size of raw |
 | Arrival | 100M files over 5 years: about 55,000 files and 110,000 pages a day, or 1.3 pages a second, plus one-off backfills | Planning figure |
-| Textract price | Receipts about $0.01 a page, $0.008 above 1M pages a month; tables $0.015, then $0.01 | AWS list price |
+| Textract price | Receipts (AnalyzeExpense) $0.01 a page, $0.008 above 1M pages a month; tables $0.015, then $0.01; plain text (DetectDocumentText) $0.0015, then $0.0006 | AWS list price |
 | Textract default quotas | `us-east-2`: receipts 1/s synchronous or 5 async starts/s; tables 10/s or 20 async starts/s; 100 async jobs at once. `ca-central-1`: receipts 1/s, tables 1/s, 100 async jobs. All can be raised. | AWS service quotas |
 
 **The steady load (1.3 pages a second) already exceeds the default receipt quota.** Request about 10 receipts a second in the production region before go-live.
@@ -93,8 +96,8 @@ Architecture diagram: [figures/architecture.png](figures/architecture.png).
 | **0. Built** | 3 (case) | Nothing at this size | — | $0.25 | < $1 |
 | **1. Up to 10K** | 10,000 | One full run per upload; one run at a time; a single manifest | Batch runs, per-document parallel steps | about $200 | about $1 |
 | **2. 100K to 1M** | 1,000,000 | pandas on one node; bronze grows to 4 TB; synchronous OCR quotas | Async Textract, PySpark gold, Iceberg, bronze lifecycle | about $18K | $115, or $25 with the bronze lifecycle |
-| **3. 1M to 10M** | 10,000,000 | Workflow fan-out; a lineage table with billions of rows; one model for all carriers | Distributed Map, partitioned lineage, SageMaker | about $160K | about $250, falling as files age |
-| **4. 10M to 100M** | 100,000,000 | OCR cost; backfill time; governance across teams | Deduplication before OCR, quota plan, multi-account lake, archive tiers | $0.8M to $1.6M | about $2.5K, falling to a few hundred with archiving |
+| **3. 1M to 10M** | 10,000,000 | Workflow fan-out; a lineage table with billions of rows; one model for all carriers | Distributed Map, partitioned lineage, SageMaker | about $160K to $200K | about $250, falling as files age |
+| **4. 10M to 100M** | 100,000,000 | OCR cost; backfill time; governance across teams | Cheaper OCR, quota plan, multi-account lake, archive tiers | $1.6M to $2.0M at 100M files; about $0.28M to $0.44M reading text first | about $2.5K, falling to a few hundred with archiving |
 
 Storage assumes raw in S3 Standard at about $0.023 per GB-month, and bronze page images deleted after extraction from tier 2 on.
 
@@ -121,7 +124,7 @@ Storage assumes raw in S3 Standard at about $0.023 per GB-month, and bronze page
 - **Processing:** gold is rewritten in **PySpark**, so the Glue workers share the work. Runs process only new partitions.
 - **Tables:** silver and gold move to **Apache Iceberg**, partitioned by quarter. Updates are safe, and table metadata replaces the crawlers.
 - **Storage:** bronze page images are deleted after 30 days, since they can be rebuilt from raw, and Textract JSON is gzipped. Bronze drops from about 4 TB to about 0.1 TB.
-- **Review:** **Amazon A2I** sends Low-confidence fields to a human queue, and the answers are kept as labels. At today's rate 14% of records need a person, which is 14M at 100M files, so the queue is ranked by dollars at stake × low confidence. Reviewers work from the top, and a random sample of the rest measures the error rate. An LLM on **Amazon Bedrock** can act as a second reader before that queue: for a Medium record whose only flags are reading flags, it compares the value with the page crop and saves a verdict and a reason as a flag, never a new value. A match is accepted, anything else goes to a person, and a sample of accepted records is re-checked. It must use a model hosted in `ca-central-1`, because cross-Region inference can send requests to US Regions. It is tested against reviewer labels before it clears anything.
+- **Review:** **Amazon A2I** sends Low-confidence fields to a human queue, and the answers are kept as labels. At today's rate 14% of records need a person, which is 14M at 100M files, so the queue is ranked by dollars at stake × low confidence. Reviewers work from the top, and a random sample of the rest measures the error rate. An LLM on **Amazon Bedrock** can act as a second reader before that queue: for a Medium record whose only flags are reading flags, it compares the value with the page crop and saves a verdict and a reason as a flag, never a new value. A match is accepted, anything else goes to a person, and a sample of accepted records is re-checked. It must use a model hosted in `ca-central-1`, because cross-Region inference can send requests to US Regions. It is tested against reviewer labels before it clears anything. Neither the LLM nor A2I is built yet: 22 records need their reading checked today, so a person is faster.
 - **Cost:** about $2K at 100K files and $18K at 1M for OCR; $25 to $115 a month for storage.
 
 ### Tier 3: 1M to 10M files
@@ -133,16 +136,24 @@ Storage assumes raw in S3 Standard at about $0.023 per GB-month, and bronze page
 - **Queries:** summary tables for dashboards, separate Athena workgroups per team with scan limits, and compaction of small files.
 - **ML:** **SageMaker Processing** jobs per carrier segment (fleet size, region), a model registry, and managed MLflow. Scores are written back to gold.
 - **Storage:** raw moves to **S3 Intelligent-Tiering**. Its monitoring fee ($0.0025 per 1,000 objects a month, $25 at 10M objects) is small next to the savings once files age.
-- **Cost:** about $160K for OCR; about $250 a month for storage.
+- **Cost:** about $160K to $200K for OCR; about $250 a month for storage.
 
 ### Tier 4: 10M to 100M files
 
 **Breaks first:** OCR spend in the order of $1M or more; backfill time; many teams sharing one lake.
 
-- **OCR cost, the biggest lever:**
-  - Skip OCR for files already seen, by SHA-256 and by a perceptual image hash (which catches the same receipt photographed twice). Keep registering them, as in tier 1.
-  - Run text detection first, and use the expensive models only where they're needed.
-  - A 30 to 50% cut brings 200M pages from about $1.6M to $0.8M to $1.1M. At 7 pages a file, the starting point is about $5.6M.
+
+**OCR cost, the biggest lever.** As built, the receipt and table readers run on every page: about $1.6M to $2.0M for 200M pages. Four options cut it:
+
+| Option | How it works | Cost, 200M pages |
+|---|---|---|
+| 1. Read text first | Plain text detection on every page ($0.0006 a page, about $120K). The receipt reader ($0.008) only where text detection isn't enough, 10 to 20% of pages ($160K to $320K). | about $0.28M to $0.44M, about 75% less |
+| 2. Skip repeats | Fingerprint files (SHA-256) and images (a perceptual hash, which catches the same receipt photographed twice), so no receipt is read twice. Repeats are still registered, as in tier 1. | Depends on the share of repeats |
+| 3. Digital first | Fleet-card and logbook (ELD) exports are read directly, with no OCR | Depends on the share sent digitally |
+| 4. Risk first | Read only the returns that cheap checks select, for example 20% | about $60K to $90K, with option 1 |
+
+At 7 pages a file, as in the case, every figure is 3.5 times higher.
+
 - **Backfill:** at the `ca-central-1` defaults (about 2 pages a second with synchronous calls), 200M pages would take about 3 years. At 50 pages a second, it takes about 46 days. Plan the backfill with raised quotas and a fixed daily budget.
 - **Tables:** Iceberg on **S3 Tables** (managed compaction), partitioned by quarter plus a hash bucket of the carrier. S3 Tables keeps one snapshot for 120 hours by default, so either set snapshot retention to cover the appeal period, or export each case's evidence rows to an Object-Locked file with the snapshot ID. The export is simpler.
 - **Governance:** separate accounts for ingestion, processing and analytics under AWS Organizations, with **Lake Formation** permissions per role (auditor, analyst, admin).
@@ -165,6 +176,16 @@ Storage assumes raw in S3 Standard at about $0.023 per GB-month, and bronze page
 | EMR Serverless or ECS Fargate for the pandas steps | Before the PySpark rewrite | Glue keeps one service and one catalogue; the rewrite is needed at tier 2 anyway |
 
 ## Future state: 6 months and a team
+
+Close the known gaps, run a pilot in Canada, then scale.
+
+| Phase | Work |
+|---|---|
+| Today | The [known gaps](#known-gaps-in-the-current-build): no alert when a run fails, one run at a time, reruns can keep old rows, OCR output keyed by file name, few parser tests |
+| Months 1 to 3: pilot | Privacy impact assessment; `ca-central-1`, with data handled as Protected B; named users only (IAM Identity Center); locked, logged storage (Object Lock, CloudTrail). The pilot measures review time and hit rate. |
+| Months 4 to 6: scale | Alerts and automated deploys; batches and asynchronous OCR; Spark and Iceberg tables; the LLM and A2I review queue; GPS or logbook (ELD) data; models trained on outcomes |
+
+**Proposed team:** 2 data engineers, 1 ML engineer and a part-time auditor. **Reuse:** a new document type needs only a parser, its rules and a list of its fields.
 
 | Goal | What to build |
 |---|---|

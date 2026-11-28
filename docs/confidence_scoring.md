@@ -25,7 +25,7 @@ Image quality is already reflected in the extraction factor, so reliability is a
 
 ## Choosing the weights
 
-The weights started as a judgement, so they were tested. Each of the 155 records (duplicate page excluded) was given an expected band by reviewing the source documents, with a written reason for every record that isn't a clean trip-sheet row (`reference/confidence_review_labels.csv`). Ten schemes were then scored against those labels (`analysis/compare_confidence_schemes.py`).
+The weights started as a judgement, so they were tested. Each of the 155 records (duplicate page excluded) has an expected band, set by an LLM (large language model) that read its source document and wrote a reason for every record that isn't a clean trip-sheet row (`reference/confidence_review_labels.csv`). Ten schemes were then scored against those expected bands (`analysis/compare_confidence_schemes.py`).
 
 | Scheme | Agreement, all | Agreement, 44 difficult records | Medium found | Low found | Low scored High |
 |---|---|---|---|---|---|
@@ -42,15 +42,15 @@ The weights started as a judgement, so they were tested. Each of the 155 records
 
 What the comparison shows:
 
-- **The exact weights matter little.** A, B and E agree with the reviewer within a point of each other, so the score is not fragile. The 35/25/25/15 split was kept because it puts most of the weight on whether the numbers are right.
+- **The exact weights matter little.** A, B and E agree with the expected bands within a point of each other, so the score is not fragile. The 35/25/25/15 split was kept because it puts most of the weight on whether the numbers are right.
 - **The caps matter a lot.** Without them (H), only one of the eight Low records is found and an unreadable record comes out High.
 - **The missing-key cap is the single biggest improvement**, lifting agreement on the difficult records from 77% to 89%. It follows the same logic as the unreadable cap: a record that lacks a value the audit depends on can't be trusted at face value.
 - **Rules alone (I) are not enough.** They can't rank records, and because every receipt lacks a vehicle ID, every receipt ends up Medium.
 - **The weakest-link rule (F) is too harsh.** One poor factor, usually completeness, drags clean records down.
 
-Remaining disagreements with the reviewer (5 of 155): four Log 1 rows with no date and a formula-derived end odometer score Medium where the reviewer said Low, and one pre-authorization slip scores High where the reviewer said Medium. Both are borderline; Medium already tells the auditor to verify.
+Remaining disagreements (5 of 155): four Log 1 rows with no date and a formula-derived end odometer score Medium where the expected band is Low, and one pre-authorization slip scores High where it is Medium. Both are borderline; Medium already tells the auditor to verify.
 
-Caveats: one reviewer, 155 records of which only 23 are not High, and the missing-key cap was added after reviewing the first version's misses, so the test is not independent of the design. It is a sanity check, not a calibration. With real audit outcomes the weights could be fitted properly.
+Caveats: the bands come from one LLM's reading, not from audit outcomes; only 23 of the 155 records are not High; and the missing-key cap was added after reviewing the first version's misses, so the test is not independent of the design. It is a sanity check, not a calibration. With real audit outcomes the weights could be fitted properly.
 
 ## How an auditor should read it
 
@@ -59,6 +59,20 @@ Caveats: one reviewer, 155 records of which only 23 are not High, and the missin
 | High | 80–100 | Captured cleanly and internally consistent | Use the values as recorded. Still subject to the risk review. |
 | Medium | 60–79 | Usable, but something in the record is derived, hand-edited, unverifiable or contradictory | Check the fields named in the reasons against the source image before relying on them. |
 | Low | below 60 | A key value is unreadable or the record contradicts itself badly | Don't rely on the record until it has been checked against the original or confirmed with the carrier. |
+
+## Who reviews what
+
+The system ranks and explains; people make every decision.
+
+| Band | Records today | Who checks it now | At 100 million files |
+|---|---|---|---|
+| High (80–100) | 133 | Used as recorded | A random sample goes to a person, to measure the error rate |
+| Medium (60–79) | 18 | A person checks the fields named in the reasons | An LLM (large language model) checks first, then a person |
+| Low (below 60) | 4 | A person verifies the record first | Always a person (Amazon A2I review queue) |
+| Any business flag | 47 | The auditor, at any score | The auditor, at any score |
+
+- **LLM guardrails:** it never edits a value, it saves a verdict with a reason, and it is tested on reviewer labels before it clears anything ([aws_design.md](aws_design.md#tier-2-100k-to-1m-files)).
+- **Not built yet:** 22 records need their reading checked today, so a person is faster than setting up an LLM or A2I. Each decision is saved, so the scores can be recalibrated.
 
 ## Limits
 

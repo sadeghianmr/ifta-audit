@@ -66,6 +66,8 @@ The receipt-generator evidence on receipt 5 comes from the image's description i
 4. **Require a vehicle ID on every receipt and log.** Without it, fuel can only be linked to trips by place and date, and every finding here is weaker for it.
 5. **Record the outcome of each case,** so the confidence and risk weights can be calibrated instead of set by judgement.
 
+**Next step:** a three-month pilot that measures review time and hit rate (the share of opened cases that lead to an assessment). Plan and team: [aws_design.md](aws_design.md#future-state-6-months-and-a-team).
+
 ## Two records explained for an auditor
 
 ### Copied evidence: Log 1, row 19, and fuel receipt 7
@@ -108,7 +110,7 @@ Code: `src/ifta_audit/gold/risk.py`. Athena saved query: *1 audit priorities*.
 | Route comparison | Logged distance and BC/AB split against realistic road routes | 13 of 138 trips with an implausible distance; 3 with an implausible province split |
 | Robust z-score | A trip against the same route on other days | Chetwynd to Nisku logged 1,150 km against a median of 875 km over 4 trips (z = 7.4) |
 | Fuel economy | Log 2's monthly L/100 km against the NRCan B-train figure (57.6 ± 5) | April 2022 at 46.3: too little fuel for the distance. With the unreadable April entry it would be 48.9 or 51.8, still below the range. |
-| Isolation Forest, LOF, k-means | Log 2 trips unusual across several features at once | 4 of 117 trips flagged by at least 2 of the 3 models |
+| Isolation Forest, Local Outlier Factor (LOF), k-means | Log 2 trips unusual across several features at once | 4 of 117 trips flagged by at least 2 of the 3 models |
 
 Together: 68 business findings, 35 of them in Log 2.
 
@@ -136,9 +138,11 @@ Athena saved query: *3 quarterly IFTA return rebuilt*.
 
 ## Limitations
 
-- **One carrier, three documents, 155 records.** The scores rank this package; they are not calibrated against real audit outcomes.
-- **No vehicle IDs.** Receipts are linked to trips by place and date only, and a different link would change some findings.
-- **Route distances are estimates** from a place list and road factors, not a routing engine. Short multi-stop trips can legitimately run longer, so those flags are low severity.
-- **The route z-score compares a trip with as few as 4 trips** on the same route.
-- **Handwriting on the scanned log came from a visual review** (`reference/manual_review.csv`), because Textract marked every word as printed. The receipts had no such review.
-- **The models have no labels.** Their value here is as a second check on the rules.
+| Limit | Rating | Effect | How to close it |
+|---|---|---|---|
+| The carrier's own IFTA return is not in the package | Medium | The return is rebuilt from the logs, so case 1 assumes the carrier claimed credit for the fuel on its sheets | Compare with the filed return before contacting the carrier |
+| No vehicle IDs | High | Receipts are linked to trips by place and date only, and a different link would change some findings | Ask for a vehicle ID on every receipt and every log |
+| Route distances are estimates | Medium | From a place list and road factors, not a routing engine. Short multi-stop trips can legitimately run longer, so those flags are low severity. The route z-score compares a trip with as few as 4 trips on the same route. | Ask for GPS or logbook (ELD) records for the flagged trips |
+| No past audit outcomes | Medium | One carrier, three documents, 155 records. The scores rank this package; they are not calibrated. The models have no labels, so they serve as a second check on the rules. | Record each audit outcome and recalibrate |
+| Handwriting on the scanned log came from a visual review | Low | Textract marked every word as printed, so `reference/manual_review.csv` adds the handwritten entries. The receipts had no such review. | An Amazon A2I review queue in production |
+| The prototype ran in `us-east-2` | Low today | My individual AWS account is fixed to that region. The data is fictitious. | Production: an organization account in `ca-central-1`, data handled as Protected B, a privacy impact assessment |

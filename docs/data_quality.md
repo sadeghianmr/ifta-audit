@@ -5,8 +5,8 @@
 - **Three documents, 172 records:** 17 fuel transactions, 21 typed trips (Log 1) and 134 scanned trip rows (Log 2). 17 of the Log 2 rows sit on a page that was scanned twice. That leaves **155 unique records: 138 trips and 17 transactions.**
 - **Every problem becomes a flag with a reason.** The raw text is always kept beside the value used, and where a value had to be chosen, so is the rule that chose it. Values that can't be read stay empty and are left out of totals ([what went in and what was left out](#what-went-into-the-totals-and-what-was-left-out)).
 - **No value is changed silently.** Review found that postal codes were being reshaped into the Canadian letter-digit pattern with no flag: receipt 1's "TBJ 1PB" became T8J 1P8, and the real code is T0J 1P0. Every reshaped postal code is now flagged (`POSTAL_CODE_RESHAPED`, 3 receipts), and the raw text is kept beside the value.
-- **Flags fall into three categories:** extraction or record-keeping issues (EXT, 88), possible business problems (BUS, 68) and context (CTX, 67). Counts are flags, not records: one record can carry several. They exclude the duplicate page; with it, the tables hold 96, 68 and 72.
-- **Confidence and risk are scored apart.** EXT flags lower the confidence score; BUS flags feed the risk score. A record with both shows both.
+- **223 flags fall into three categories:** reading (extraction) or record-keeping issues (EXT, 88), possible business problems (BUS, 68) and context (CTX, 67). Counts are flags, not records: one record can carry several, and 47 records carry a business flag. They exclude the duplicate page; with it, the tables hold 96, 68 and 72.
+- **Confidence and risk are scored apart.** EXT flags lower the confidence score; BUS flags feed the risk score. A record with both shows both. Low confidence means check the reading; a business flag means ask the carrier.
 - **The biggest gaps are in what IFTA requires.** There is no usable vehicle ID on any log or receipt, and no province split in Log 1. No receipt with a readable date falls in Log 2's six months; receipt 13 (2022, month unreadable) might.
 - **Severity:** 13 extraction and 14 business flags are high. Confidence across the 155 records: 133 High, 18 Medium, 4 Low.
 - **OCR confidence is not accuracy.** Textract misread three digits on receipt 1 at over 99% confidence, and it labelled handwriting as printed. Only the date was caught, because only the date has a second source to check against. A visual review covered the handwriting on the scanned log; the receipts had none.
@@ -22,7 +22,7 @@
 
 ## What was found
 
-### Extraction and record-keeping issues (EXT, 88 flags)
+### Reading and record-keeping issues (EXT, 88 flags)
 
 | Issue | Flags | Example | How it's handled |
 |---|---|---|---|
@@ -100,6 +100,13 @@ Multi-stop trips (44), earlier reviewer highlights (17), handwritten notes on th
 | Effect | Lowers the confidence score | Adds risk points and builds audit cases |
 | Auditor action | Check the value against the image | Ask the carrier for supporting records |
 
+**How the two combine:**
+
+| | No business flag | Business flag |
+|---|---|---|
+| **High confidence** | Use as recorded (a clean Log 2 row) | Ask the carrier (case 2: read cleanly, odometer copied) |
+| **Medium or Low confidence** | Check the image (fuel read as "q63") | Check the reading, then judge (receipt 13: date unreadable, no trip) |
+
 **Borderline cases:**
 - **Receipt 13** is the only record with both kinds of flag. Its unreadable station and date (EXT) are why it can't be tied to a trip (BUS).
 - **The overwritten fuel entry** is EXT because the value is uncertain. It would become BUS if the higher reading proved real.
@@ -131,5 +138,5 @@ The checks run in the silver and gold Glue jobs. Every flag lands in `silver_dq_
 
 - **Handwriting comes from a visual review of 7 pages**, because Textract marked every word as printed. In production, this would be an Amazon A2I review queue.
 - **The "receipt generator" finding exists only because of how this test file was made.** Real carrier receipts would not carry such descriptions.
-- **The confidence weights were checked against my own labels** on the 155 records, with 96.8% agreement. The missing-key cap was added after the first comparison, so this is a sanity check, not an independent validation. See [confidence_scoring.md](confidence_scoring.md).
+- **The confidence weights were checked against an expected band for each of the 155 records,** set by an LLM (large language model) that read each source document, with 96.8% agreement. The missing-key cap was added after the first comparison, so this is a sanity check, not an independent validation. See [confidence_scoring.md](confidence_scoring.md).
 - **Misreads are caught only where a second source exists.** A value with nothing to compare against, such as a phone number, is trusted as read. A postal code that had to be reshaped is flagged.

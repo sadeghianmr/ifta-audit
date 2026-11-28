@@ -6,7 +6,7 @@ Case study for the Government of Alberta, Data Scientist (IFTA evidence extracti
 
 ![Architecture](docs/figures/architecture.png)
 
-**On AWS:** deployed with SAM and run end to end in `us-east-2` on the case evidence (3 files, 24 documents, 21 OCR pages). S3 (SSE-KMS, versioned, TLS only) → EventBridge → Step Functions → Lambda (ingest, Textract) → Glue jobs (silver, gold) → Glue crawlers → Athena, with one IAM role per step. Production would run in `ca-central-1` for data residency. Design, scaling to 100M files and future state: [aws_design.md](docs/aws_design.md).
+**On AWS:** deployed with SAM and run end to end in `us-east-2` on the case evidence (3 files, 24 documents, 21 OCR pages). S3 (SSE-KMS, versioned, TLS only) → EventBridge → Step Functions → Lambda (ingest, Textract) → Glue jobs (silver, gold) → Glue crawlers → Athena, with one IAM role per step. It runs in `us-east-2` because my individual AWS account is fixed to that region. Production would run in an organization account in `ca-central-1`, so Alberta tax data stays in Canada. Design, scaling to 100M files and future state: [aws_design.md](docs/aws_design.md).
 
 ## Results
 
@@ -18,13 +18,15 @@ The evidence: 14 fuel receipt photos (`Fuel_Invoices.docx`); **Log 1**, a typed 
 2. **Two Log 1 trips with identical odometer readings four years apart,** each backed by a receipt with the same litres, price and total. No tax is quantified, but copied evidence puts the whole package in doubt.
 3. **1,257 L bought in Wainwright and Vermilion** in September 2022 with no travel recorded. It is $0 only because Alberta's fuel tax rate was $0 from April 2022, but fuel with no trips still points to kilometres that weren't reported.
 
+**Also worth opening:** Log 1 row 18 logs 3,250 km from Caledon, ON to Red Deer, AB on one date, with a 46 L gasoline receipt. It scores higher than case 3, but it is the same kind of problem as case 2.
+
 | Measure | Result |
 |---|---|
 | Method | Rules and route checks find the cases. Three unsupervised models (Isolation Forest, Local Outlier Factor, k-means) vote as a second check; they found no trip the rules missed. The top 3 holds in 14 of 16 weight changes tested. |
-| Confidence | Every record is scored 0–100 on four factors. The score agrees with my own review of all 155 records on 150 of them (a sanity check, not an independent validation). |
+| Confidence | Every record is scored 0–100 on four factors: 133 High, 18 Medium, 4 Low. The 22 Medium or Low records need their reading checked by a person. The score agrees with the band an LLM (large language model) set after reading each source document on 150 of the 155 records (a sanity check, not an independent validation). |
 | Records | 172 extracted: 17 fuel transactions, 21 typed trips, 134 scanned trip rows. 155 remain after removing a page that was scanned twice. |
 | Lineage | 1,486 extracted values, each linked to its source text and its position on the page or spreadsheet cell |
-| Data-quality flags | 88 extraction, 68 business, 67 context (duplicate page excluded) |
+| Flags | 223: 88 reading (extraction), 68 business, 67 context, with the duplicate page left out. 47 records carry a business flag; the auditor sees them at any confidence. |
 
 ## Deliverables
 
@@ -36,7 +38,7 @@ The evidence: 14 fuel receipt photos (`Fuel_Invoices.docx`); **Log 1**, a typed 
 | 4 | ML-ready dataset: schema, lineage, confidence | [dataset.md](docs/dataset.md), [data_dictionary.csv](docs/data_dictionary.csv), [confidence_scoring.md](docs/confidence_scoring.md) |
 | 5 | Feature engineering | [features.md](docs/features.md) |
 | 6 | Analytics and ML results | [findings.md](docs/findings.md), [anomaly_detection.ipynb](notebooks/anomaly_detection.ipynb) |
-| 7 | Executive briefing | Presentation slides (sent with this submission); interactive dashboard: [dashboard.html](docs/dashboard.html) (download and open in a browser; it works offline); one-page version: [findings summary](docs/findings.md#summary) |
+| 7 | Executive briefing | Presentation slides (`ifta-audit.pptx`, sent with this submission); interactive dashboard: [dashboard.html](docs/dashboard.html) (download and open in a browser; it works offline); one-page version: [findings summary](docs/findings.md#summary) |
 | 8 | Top 3 to audit, with justification | [findings.md](docs/findings.md#top-3-to-audit-first) |
 | | AWS choices, 10K to 100M scaling, future state | [aws_design.md](docs/aws_design.md) |
 
@@ -48,6 +50,7 @@ The evidence: 14 fuel receipt photos (`Fuel_Invoices.docx`); **Log 1**, a typed 
 | How are conflicting values handled? | [data_quality: which source wins](docs/data_quality.md#conflicting-values-which-source-wins) |
 | Extraction error or business anomaly? | [data_quality](docs/data_quality.md#extraction-error-or-business-anomaly) |
 | How is confidence scored? | [confidence_scoring.md](docs/confidence_scoring.md) |
+| Who reviews which records? | [confidence_scoring: who reviews what](docs/confidence_scoring.md#who-reviews-what) |
 | What happens at 100 million files? | [aws_design: scaling](docs/aws_design.md#scaling-from-10k-to-100m-files) |
 | What would come next with a team? | [aws_design: future state](docs/aws_design.md#future-state-6-months-and-a-team) |
 | Limitations | [findings](docs/findings.md#limitations), [data_quality](docs/data_quality.md#limits) |

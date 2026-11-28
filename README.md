@@ -79,13 +79,13 @@ Requires the AWS CLI, the SAM CLI, `zip`, and Python 3.13 on the PATH, with cred
 
 ```bash
 sam build && sam deploy          # creates the ifta-audit stack (settings in samconfig.toml)
-scripts/publish.sh               # uploads the code package and reference data
+scripts/publish.sh               # uploads the code package, reference data and dashboard
 scripts/load_evidence.sh         # uploads the 3 evidence files, 3 minutes apart; each upload starts a run
 ```
 
 Follow each run in Step Functions (`ifta-audit-pipeline`), then query the tables in Athena (workgroup `ifta-audit`, database `ifta_audit`, six saved queries). To remove the stack, empty the bucket including all object versions (console: Empty), then run `sam delete`.
 
-**Read-only access for the panel:** a private link in the submission email. Each click opens a one-hour, read-only console session.
+**Read-only access for the panel:** a private link in the submission email. It opens the dashboard, stored in S3, and the dashboard's **AWS console** button opens a one-hour, read-only console session.
 
 ## Code map
 

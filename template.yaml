@@ -623,7 +623,7 @@ Resources:
       WorkGroup: !Ref AthenaWorkGroup
       QueryString: |
         SELECT trip_id AS record_id, confidence, confidence_band, confidence_reasons
-        FROM silver_trips WHERE confidence_band <> 'High'
+        FROM silver_trips WHERE confidence_band <> 'High' AND duplicate_of IS NULL
         UNION ALL
         SELECT transaction_id, confidence, confidence_band, confidence_reasons
         FROM silver_transactions WHERE confidence_band <> 'High'

@@ -51,8 +51,8 @@ def apply_review_decisions(decisions, trips: list[dict], txns: list[dict], field
         if rec is None:
             continue
         who = f"{d.get('reviewer') or 'reviewer'} ({d['ts'][:16].replace('T', ' ')})"
-        reviewed.setdefault(rid, set()).add(name)
         if d["action"] == "confirm_value":
+            reviewed.setdefault(rid, set()).add(name)
             for fv in by_field.get((rid, name), []):
                 fv.confidence = 100.0
                 fv.resolution_rule = f"confirmed by {who}: {d.get('reason') or 'matches the document'}"
@@ -62,7 +62,8 @@ def apply_review_decisions(decisions, trips: list[dict], txns: list[dict], field
             try:
                 new = float(new)
             except (TypeError, ValueError):
-                continue
+                continue        # not a number: the correction is ignored and the field stays as read
+        reviewed.setdefault(rid, set()).add(name)
         old = rec.get(name)
         rec[name] = new
         rule = f"corrected by {who}: {d.get('reason')} [decision {d['id']}]"

@@ -125,3 +125,10 @@ def test_endpoint_refuses_bad_decisions_and_bad_keys(app):
     assert call(mod, "POST", "not json")["statusCode"] == 400
     assert call(mod, "GET", key="wrong")["statusCode"] == 403
     assert fake.objects == {}
+
+
+def test_a_number_field_corrected_to_text_is_ignored():
+    trip = {"trip_id": "t1", "doc_id": "distance_log_2#p2", "km_bc": 200.0}
+    log = replay([d(1, 1, "correct_value", record_id="t1", field="km_bc", new_value="abc")])
+    flags, reviewed = apply_review_decisions(log, [trip], [], [])
+    assert trip["km_bc"] == 200.0 and flags == [] and reviewed == {}

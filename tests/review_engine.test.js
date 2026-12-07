@@ -19,7 +19,7 @@ test('with no decisions, every record keeps the pipeline confidence, band and ri
   const R = E.recompute(D, []);
   for (const r of D.records) {
     const s = R.rs[r.id];
-    assert.ok(Math.abs(s.confidence - r.confidence) < 0.11, `${r.id}: ${s.confidence} vs ${r.confidence}`);
+    assert.strictEqual(s.confidence, r.confidence, `${r.id}: ${s.confidence} vs ${r.confidence}`);   // exact, as shown
     assert.strictEqual(s.band, r.band, r.id);
     assert.strictEqual(s.reasons || null, r.reasons || null, r.id);
     assert.ok(Math.abs((s.risk || 0) - (r.risk || 0)) < 0.11, `${r.id} risk ${s.risk} vs ${r.risk}`);
@@ -92,5 +92,16 @@ test("replaying the log the pipeline applied gives the pipeline's own numbers", 
     assert.ok(Math.abs(c.score - D.cases_base[i].score) < 0.11, c.case_id);
   });
 }, true);
+
+test('a number field corrected to text is ignored, as the pipeline does', () => {
+  const rid = 'distance_log_2#p2:r19';
+  const R = E.recompute(D, [dec({action: 'correct_value', record_id: rid, field: 'km_bc', old_value: 200, new_value: 'abc'})]);
+  assert.strictEqual(R.rs[rid].confidence, D.records.find(r => r.id === rid).confidence);
+  assert.deepStrictEqual(R.rs[rid].corrected, []);
+});
+
+test('rounding matches Python: ties go to the even digit', () => {
+  assert.strictEqual(E.rnd(93.25, 1), 93.2); assert.strictEqual(E.rnd(93.75, 1), 93.8); assert.strictEqual(E.rnd(0.125, 2), 0.12);
+});
 
 console.log(`${passed} passed`);

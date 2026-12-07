@@ -131,6 +131,7 @@ svg text { font-family: var(--body); fill: var(--ink); }
 #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(760px, 100vw); z-index: 50; background: #fff; box-shadow: -10px 0 40px rgba(0,0,0,.2);
   transform: translateX(105%); transition: transform .22s ease; overflow: auto; padding: 20px 24px 40px; }
 #drawer.open { transform: translateX(0); }
+#drawer.wide { width: min(1120px, 100vw); }
 #shade { position: fixed; inset: 0; z-index: 45; background: rgba(10,30,40,.3); display: none; }
 #shade.open { display: block; }
 #drawer h2 { font-size: 24px; color: var(--teal-d); padding-right: 44px; }
@@ -303,6 +304,7 @@ tr.fv.need { background: #FFF8EC; }
 .srcs a { color: var(--teal-d); }
 .banner { background: #DFF3E4; border: 1.5px solid #B5DEC0; border-radius: 10px; padding: 6px 12px; margin: 8px 0; }
 .banner.moved { background: var(--amber-t); border-color: #F5D9A8; }
+header.top.tour-lift { z-index: 72; }
 .bar-p { display: inline-block; height: 10px; border-radius: 5px; background: var(--teal); vertical-align: 0; margin-right: 6px; }
 </style>
 <!--REVIEW_API-->
@@ -424,6 +426,11 @@ const CAT = {EXT: ['#0F7FA8', 'Reading (EXT)'], BUS: ['#F06B23', 'Business (BUS)
 const BAND = {High: '#0F7FA8', Medium: '#7FC6D6', Low: '#F2A541'};
 const REC = Object.fromEntries(D.records.map(r => [r.id, r]));
 let PRIO = Object.fromEntries(D.priorities.map((p, i) => [p.case_id, i + 1]));
+// the case that holds the Log 2 fuel credit (the money panel and first KPI always point to it)
+const LOG2 = (D.doc_flags.find(f => f.code === 'FUEL_CLAIMED_WITHOUT_RECEIPTS') || {}).case || D.priorities[0].case_id;
+// a case still matches the notes written for the pipeline run only if no review decision changed it
+const untouched = c => !!c && !c.cleared && c.mechanism === (c.base_mechanism ?? c.mechanism)
+  && Math.abs(c.score - (c.base_score ?? c.score)) < 0.05 && Math.abs(c.dollars - (c.base_dollars ?? c.dollars)) < 0.5;
 const KIND = {EXT: 'reading', BUS: 'business', CTX: 'context'};
 const FIELD = {km_bc: 'km in BC', km_ab: 'km in AB', distance_km: 'total km', start_odometer: 'start odometer', end_odometer: 'end odometer',
   fuel_bc: 'fuel bought in BC (L)', fuel_ab: 'fuel bought in AB (L)', trip_date: 'trip date', origin: 'origin', destination: 'destination',
@@ -431,6 +438,9 @@ const FIELD = {km_bc: 'km in BC', km_ab: 'km in AB', distance_km: 'total km', st
   postal_code: 'postal code', payment_method: 'payment type', city: 'city', province: 'province', invoice_number: 'receipt number', time: 'time',
   txn_date: 'date', txn_time: 'time', vendor_name: 'vendor name', vendor_address: 'vendor address', fuel_product: 'fuel product', receipt_number: 'receipt number'};
 const plainField = f => FIELD[f] || String(f).replaceAll('_', ' ');
+// reasons written by the pipeline name other records by id; show the names an auditor knows instead
+const IDS = /(distance_log_\d+(?:#p\d+)?:r\d+|fuel_invoices#img\d+:[tl]\d+)/g;
+const readable = t => String(t ?? '').replace(IDS, m => (typeof REC !== 'undefined' && REC[m]) ? REC[m].short : m);
 const plainCode = c => String(c).replace(/_/g, ' ').toLowerCase().replace(/ x(\d+)$/, ' ×$1');
 const caseName = c => PRIO[c.case_id] ? (D.notes[c.case_id]?.title || c.label) : c.label;
 const caseTag = c => PRIO[c.case_id] ? `Audit priority ${PRIO[c.case_id]} · score rank ${c.rank} of ${D.cases.length}` : `Score rank ${c.rank} of ${D.cases.length}`;
@@ -585,7 +595,7 @@ const CHARTS = {
       txt(s, L - 8, y + h / 2 + 5, plainCode(r.code), {'text-anchor': 'end', 'font-size': 13.5});
       const b = rounded(s, L, y, Math.max(sc(r.n), 2), h, 4, CAT[r.category][0], 'mark clk');
       txt(s, L + sc(r.n) + 6, y + h / 2 + 5, r.n, {'font-size': 13.5, 'font-weight': 700});
-      hover(b, `<b>${esc(r.code)}</b> · ${CAT[r.category][1]}<br>${r.n} flags on ${r.records} records<br>${esc(r.example)}`);
+      hover(b, `<b>${esc(r.code)}</b> · ${CAT[r.category][1]}<br>${r.n} flags on ${r.records} records<br>${esc(readable(r.example))}`);
       b.addEventListener('click', () => setFilter({code: r.code}));
     });
     box.appendChild(s);
@@ -676,14 +686,17 @@ const CHARTS = {
   },
   scorecard(box, big) {
     const all = RV.R ? RV.R.scorecard : [], rows = all.slice(0, big ? all.length : 10), done = all.reduce((a, r) => a + r.reviewed, 0);
+    const onRecords = code => D.records.some(r => r.flags.some(f => f.code === code));
     const w = document.createElement('div'); w.className = 'tbl-wrap'; w.style.maxHeight = big ? '70vh' : '330px';
     w.innerHTML = `<table><thead><tr><th>Rule</th><th>Kind</th><th class="num">Flags</th><th class="num">Confirmed</th><th class="num">Dismissed</th><th class="num">Fixed by a correction</th><th>Agreement</th></tr></thead><tbody>${rows.map(r =>
       `<tr class="clk" data-code="${esc(r.code)}"><td>${esc(plainCode(r.code))}</td><td><span class="chip c-${r.cat}">${KIND[r.cat]}</span></td><td class="num">${r.flags}</td><td class="num">${r.confirmed || ''}</td><td class="num">${r.dismissed || ''}</td><td class="num">${r.resolved || ''}</td>
-      <td>${r.precision == null ? '<span class="hint">not reviewed</span>' : `<span class="bar-p" style="width:${Math.max(4, 70 * r.precision)}px;background:${r.precision < 0.5 ? '#F06B23' : '#0F7FA8'}"></span><b>${Math.round(100 * r.precision)}%</b> <span class="hint">of ${r.reviewed}</span>`}</td></tr>`).join('')}</tbody></table>`;
-    $$('tr.clk', w).forEach(tr => tr.addEventListener('click', ev => { ev.stopPropagation(); setFilter({code: tr.dataset.code}); }));
+      <td>${r.precision == null ? `<span class="hint">${r.resolved ? 'fixed by a correction, not judged' : 'not reviewed'}</span>` : `<span class="bar-p" style="width:${Math.max(4, 70 * r.precision)}px;background:${r.precision < 0.5 ? '#F06B23' : '#0F7FA8'}"></span><b>${Math.round(100 * r.precision)}%</b> <span class="hint">of ${r.reviewed}</span>`}</td></tr>`).join('')}</tbody></table>`;
+    // a rule that only flags whole logs has no records to list: open its case instead
+    $$('tr.clk', w).forEach(tr => tr.addEventListener('click', ev => { ev.stopPropagation(); const code = tr.dataset.code;
+      if (onRecords(code)) setFilter({code}); else { const f = D.doc_flags.find(x => x.code === code); if (f && f.case) { $('#focus').classList.remove('open'); openCase(f.case); } } }));
     box.appendChild(w);
     const p = document.createElement('div'); p.className = 'hint'; p.style.margin = '8px 0 0';
-    p.textContent = done ? `${done} flag decisions so far. Agreement = confirmed ÷ (confirmed + dismissed).` : 'No flag decisions yet: confirm or dismiss a flag in any record and its rule moves to the top.';
+    p.textContent = done ? `${done} flag decision${done > 1 ? 's' : ''} so far. Agreement = confirmed ÷ (confirmed + dismissed).` : 'No flag decisions yet: confirm or dismiss a flag in any record and its rule moves to the top.';
     box.appendChild(p);
   },
 };
@@ -705,10 +718,18 @@ $('#focus').addEventListener('click', e => { if (e.target.id === 'focus') $('#fo
 
 /* ---------- the one-page briefing ---------- */
 function briefing() {
-  const k = D.kpis, p0 = D.priorities[0];
-  $('#bottomline').innerHTML = `<b>What to do:</b> <span class="an">1</span> request Log 2’s fuel receipts (<b class="k">${fmt$(k.unsupported)}</b> unsupported) <span class="an">2</span> ask about cases 2 and 3 <span class="an">3</span> check whether Log 1 is under IFTA <span class="an">4</span> require a vehicle ID on every record <span class="an">5</span> record each outcome`;
+  const k = D.kpis, p0 = D.priorities[0], l2 = D.cases.find(c => c.case_id === LOG2) || {};
+  const high = D.records.filter(r => r.band === 'High').length;
+  const others = D.priorities.filter(p => p.case_id !== LOG2).length;
+  const act1 = k.unsupported > 0.5 ? `request Log 2’s fuel receipts (<b class="k">${fmt$(k.unsupported)}</b> unsupported)`
+    : `Log 2’s fuel credit is settled by review (was <b class="k">${fmt$(D.kpis_base.unsupported)}</b>)`;
+  $('#bottomline').innerHTML = `<b>What to do:</b> <span class="an">1</span> ${act1} <span class="an">2</span> ask about ${others === 2 ? 'the other two cases to audit first' : 'the cases to audit first'} <span class="an">3</span> check whether Log 1 is under IFTA <span class="an">4</span> require a vehicle ID on every record <span class="an">5</span> record each outcome`;
+  // the question headings follow the numbers, so they stay true after review decisions
+  $('#qh1 p').textContent = `Three cases, starting with ${p0 ? caseName(D.cases.find(c => c.case_id === p0.case_id)) : 'none'}.`;
+  $('#qh2 p').textContent = k.unsupported > 0.5 ? `${fmt$(k.unsupported)} in Log 2, rebuilt from the logs.` : 'No unsupported credit left in Log 2 after review.';
+  $('#qh3 p').textContent = `${high >= 0.8 * D.records.length ? 'Mostly: ' : ''}${high} of ${D.records.length} records are high confidence.`;
   const kp = [
-    [fmt$(k.unsupported), 'unsupported fuel credit', 'Log 2, Jan–Jun 2022, no receipts', () => openCase(p0.case_id), true],
+    [fmt$(k.unsupported), 'unsupported fuel credit', 'Log 2, Jan–Jun 2022, no receipts', () => openCase(LOG2), true],
     [`3 of ${k.cases}`, 'cases to audit first', `${k.cases} cases scored for risk`, () => jump('#p-rank')],
     [k.records, 'records scored', `${k.trips} trips + ${k.txns} fuel purchases`, () => setFilter({})],
     [k.need_person, 'need their reading checked', `Medium or Low reading confidence (${Math.round(100 * k.need_person / k.records)}%)`, () => setFilter({ids: D.records.filter(r => r.band !== 'High').map(r => r.id), label: 'Medium or Low'})],
@@ -717,34 +738,39 @@ function briefing() {
   ];
   $('#kpis').innerHTML = kp.map((x, i) => `<div class="panel kpi${x[4] ? ' alert' : ''}" tabindex="0" role="button" data-i="${i}"><div class="num">${x[0]}</div><div class="lab">${x[1]}</div><div class="det">${x[2]}</div></div>`).join('');
   $$('#kpis .kpi').forEach(d => { const go = () => kp[d.dataset.i][3](); d.addEventListener('click', go); d.addEventListener('keydown', e => e.key === 'Enter' && go()); });
-  const col = ['#0F7FA8', '#F06B23', '#6A4CE2'];
   $('#top3').innerHTML = D.priorities.map((p, i) => {
-    const n = D.notes[p.case_id] || {}, c = D.cases.find(x => x.case_id === p.case_id) || {};
-    // after a review decision the written note may no longer match the numbers: fall back to the data
-    const moved = c.base_dollars != null && Math.abs(c.dollars - c.base_dollars) > 0.5;
-    const stake = n.stake && !moved ? n.stake : c.dollars > 0 ? `${fmt$(c.dollars)} at stake` : 'No direct tax';
-    const stakeSub = n.stake && !moved ? n.stake_sub : moved ? `was ${fmt$(c.base_dollars)} before review` : MECH[c.mechanism]?.[1] || '';
-    const points = n.points || (c.findings || []).slice(0, 2).map(f => plainCode(f).replace(/^./, x => x.toUpperCase()));
-    return `<div class="case" tabindex="0" role="button" data-case="${esc(p.case_id)}" style="--c:${col[i]}">
-      <div class="ttl"><span class="badge" style="background:${col[i]}">${i + 1}</span><div style="min-width:0"><b>${esc(n.title || p.label)}</b><span class="sub1" title="${esc(n.sub || '')}">${esc(n.sub || `${c.records ? c.records.length : 0} records · score ${fmtN(c.score)}`)}</span></div></div>
+    const c = D.cases.find(x => x.case_id === p.case_id) || {}, keep = untouched(c), notes = D.notes[p.case_id] || {}, n = keep ? notes : {};
+    const col = (MECH[c.mechanism] || ['#7A8A93'])[0];     // the colour of its kind of risk, as in the ranking chart
+    const moved = Math.abs(c.dollars - c.base_dollars) > 0.5;
+    const stake = n.stake || (c.dollars > 0 ? `${fmt$(c.dollars)} at stake` : c.base_dollars > 0.5 ? 'No tax at stake after review' : 'No direct tax');
+    const stakeSub = n.stake ? n.stake_sub : moved ? `was ${fmt$(c.base_dollars)} before review` : MECH[c.mechanism]?.[1] || '';
+    const nrec = (c.records || []).filter(r => REC[r]).length;
+    const sub = n.sub || (notes.title && !keep ? 'Changed by review' : `${nrec} records · score ${fmtN(c.score)}`);
+    const points = n.points || (c.findings || []).slice(0, 2).map(f => capital(plainCode(f)));
+    return `<div class="case" tabindex="0" role="button" data-case="${esc(p.case_id)}" style="--c:${col}">
+      <div class="ttl"><span class="badge" style="background:${col}">${i + 1}</span><div style="min-width:0"><b>${esc(notes.title || c.label)}</b><span class="sub1" title="${esc(sub)}">${esc(sub)}</span></div></div>
       <ul>${points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="stake"><b>${esc(stake)}</b><div style="color:var(--muted);font-size:14px">${esc(stakeSub || '')}</div></div>
-      <div class="ask"><b>Ask for:</b> ${esc(n.ask || 'the records behind these findings')}</div></div>`;
+      <div class="ask"><b>Ask for:</b> ${esc(n.ask || 'the records in this case')}</div></div>`;
   }).join('');
-  const m = D.mention, mn = m ? (D.notes[m.case_id] || {}) : null, mc = m ? D.cases.find(c => c.case_id === m.case_id) : null;
-  if (m) $('#top3').insertAdjacentHTML('beforeend', `<div class="case worth" tabindex="0" role="button" data-case="${esc(m.case_id)}" style="--c:var(--amber)">
-      <div class="ttl"><span class="badge" style="background:var(--amber)">+</span><div style="min-width:0"><b>Also worth opening</b><span class="sub1">${esc(mn.sub || mc?.label || '')}</span></div></div>
-      <ul><li>${esc(mn.title || '')}</li><li>${esc((mn.shows || '').split('. ')[0].replace(/\.$/, ''))}</li></ul>
-      <div class="stake"><b>Score rank ${mc ? mc.rank : ''} of ${D.cases.length}</b><div style="color:var(--muted);font-size:14px">Same kind as case ${m.of || 2}</div></div>
+  const m = D.mention, mc = m ? D.cases.find(c => c.case_id === m.case_id) : null, mn = mc && untouched(mc) ? (D.notes[m.case_id] || {}) : null;
+  if (m && mc) $('#top3').insertAdjacentHTML('beforeend', `<div class="case worth" tabindex="0" role="button" data-case="${esc(m.case_id)}" style="--c:var(--amber)">
+      <div class="ttl"><span class="badge" style="background:var(--amber)">+</span><div style="min-width:0"><b>Also worth opening</b><span class="sub1">${esc(mn ? mn.sub : mc.label)}</span></div></div>
+      <ul>${mn ? `<li>${esc(mn.title || '')}</li><li>${esc((mn.shows || '').split('. ')[0].replace(/\.$/, ''))}</li>` : (mc.findings || []).slice(0, 2).map(f => `<li>${esc(capital(plainCode(f)))}</li>`).join('')}</ul>
+      <div class="stake"><b>Score rank ${mc.rank} of ${D.cases.length}</b><div style="color:var(--muted);font-size:14px">Same kind as case ${m.of || 2}</div></div>
       <div class="ask"><b>Ask for:</b> trip and fuel records</div></div>`);
   $$('#top3 .case').forEach(d => { d.addEventListener('click', () => openCase(d.dataset.case)); d.addEventListener('keydown', e => e.key === 'Enter' && openCase(d.dataset.case)); });
 
-  const n0 = D.notes[p0.case_id] || {};
+  // the money panel is always about the Log 2 fuel credit, whichever case ranks first
+  const n2 = D.notes[LOG2] || {}, changed = Math.abs(k.unsupported - D.kpis_base.unsupported) > 0.5;
+  let ab = 0, bc = 0;
+  RV.R.money.filter(x => x.kind === 'credit' && x.active).forEach(x => { const v = RV.R.rs[x.rid].v; ab += (v.fuel_ab || 0) * x.rate_ab; bc += (v.fuel_bc || 0) * x.rate_bc; });
+  const first = t => { const s0 = (t || '').split('. ')[0]; return s0.endsWith('.') ? s0 : s0 + '.'; };
   $('#p-stake').innerHTML = `<div class="num">${fmt$(k.unsupported)}</div><div class="lab">unsupported fuel tax credit · Log 2, January to June 2022</div>
-    <div class="hint" style="margin:2px 0 0">${esc(n0.stake_sub || '')}</div>
-    <p>${esc(n0.says || '')} ${esc((n0.matters || '').split('. ')[0])}.</p>${Math.abs(k.unsupported - D.kpis_base.unsupported) > 0.5 ? `<div class="banner moved">${fmt$(D.kpis_base.unsupported)} before review: a reviewer decision changed it. Open the review log for who and why.</div>` : ''}<div class="src">Source: <code>gold.ifta_quarters</code>, <code>gold.audit_cases</code> · click for the full case</div>`;
-  $('#p-stake').onclick = () => openCase(p0.case_id);
-  $('#p-stake').onkeydown = e => e.key === 'Enter' && openCase(p0.case_id);
+    <div class="hint" style="margin:2px 0 0">Alberta ${fmt$(ab)} · BC ${fmt$(bc)}</div>
+    <p>${changed ? 'A reviewer decision changed this amount: open the review log for who and why.' : esc(`${n2.says || ''} ${first(n2.matters)}`)}</p>${changed ? `<div class="banner moved">${fmt$(D.kpis_base.unsupported)} before review.</div>` : ''}<div class="src">Source: <code>gold.ifta_quarters</code>, <code>gold.audit_cases</code> · click for the full case</div>`;
+  $('#p-stake').onclick = () => openCase(LOG2);
+  $('#p-stake').onkeydown = e => e.key === 'Enter' && openCase(LOG2);
   // evidence peek: Log 2, page 2, row 19, km in BC
   const rid = 'distance_log_2#p2:r19', v = (D.values[rid] || []).find(x => x.f === 'km_bc'), img = D.images[REC[rid]?.doc];
   const mm = /bbox=([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.exec(v?.bb || '');
@@ -759,7 +785,7 @@ function briefing() {
 function jump(sel) { const t = $(sel); if (!t) return; t.scrollIntoView({behavior: 'smooth', block: 'center'}); t.classList.add('selected'); setTimeout(() => t.classList.remove('selected'), 1600); }
 
 /* ---------- drawer: case and record ---------- */
-function openDrawer(html, keep) { const y = $('#drawer').scrollTop; $('#dr-body').innerHTML = html; $('#drawer').classList.add('open'); $('#shade').classList.add('open'); $('#drawer').scrollTop = keep ? y : 0; }
+function openDrawer(html, keep) { const y = $('#drawer').scrollTop; $('#drawer').classList.toggle('wide', RV.view?.type === 'log'); $('#dr-body').innerHTML = html; $('#drawer').classList.add('open'); $('#shade').classList.add('open'); $('#drawer').scrollTop = keep ? y : 0; }
 function closeDrawer() { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); if (typeof RV !== 'undefined') RV.view = null; }
 $('#drawer-x').addEventListener('click', closeDrawer); $('#shade').addEventListener('click', closeDrawer);
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); $('#focus').classList.remove('open'); } });
@@ -770,14 +796,18 @@ function openCase(id, keep) {
   const n = D.notes[id], recs = c.records.map(r => REC[r]).filter(Boolean), sm = caseSummary(c);
   const plain = n ? `<div class="plain"><b>What the log says</b><span>${esc(n.says)}</span><b>What the evidence shows</b><span>${esc(n.shows)}</span><b>Why it matters</b><span>${esc(n.matters)}</span><b>What to ask for</b><span>${esc(n.ask_long || n.ask)}</span></div>` : '';
   const whole = D.doc_flags.filter(f => f.case === id);
+  const moves = [c.base_rank !== c.rank ? `rank ${c.base_rank} → ${c.rank}` : '',
+    Math.abs(c.score - c.base_score) > 0.05 ? `score ${fmtN(c.base_score, 1)} → ${fmtN(c.score, 1)}` : '',
+    Math.abs(c.dollars - c.base_dollars) > 0.5 ? `tax at stake ${fmt$(c.base_dollars)} → ${fmt$(c.dollars)}` : '',
+    c.mechanism !== c.base_mechanism ? `kind of risk now “${MECH[c.mechanism]?.[1] || c.mechanism}”` : ''].filter(Boolean);
   const status = c.cleared ? `<div class="banner">Cleared by review: every finding in this case was dismissed or resolved. Rank before review: ${c.base_rank} of ${D.cases.length}.</div>`
-    : c.base_rank !== c.rank || Math.abs(c.score - c.base_score) > 0.05 ? `<div class="banner moved">After review decisions: rank ${c.base_rank} → ${c.rank}, score ${fmtN(c.base_score, 1)} → ${fmtN(c.score, 1)}${Math.abs(c.dollars - c.base_dollars) > 0.5 ? `, tax at stake ${fmt$(c.base_dollars)} → ${fmt$(c.dollars)}` : ''}.</div>` : '';
+    : moves.length ? `<div class="banner moved">After review decisions: ${moves.join(', ')}.</div>` : '';
   openDrawer(`<h2>${esc(caseName(c))}</h2>
     <div class="meta">${caseTag(c)} · ${esc(MECH[c.mechanism]?.[1] || c.mechanism || '')} · score ${fmtN(c.score, 1)} · ${c.dollars > 0 ? fmt$(c.dollars) + ' tax at stake' : 'no direct tax'}</div>
     ${status}
     <h4>Case summary <span class="hint" style="font-weight:400">· written from the data, every sentence cites its source</span></h4>
     <div class="summary">${sm.html}<ol class="srcs">${sm.src.map((s, i) => `<li>${REC[s.rid] ? `<a href="#" data-i="${i}">${esc(s.text)}</a>` : esc(s.text)}</li>`).join('')}</ol></div>
-    ${plain ? `<h4>Auditor's notes <span class="hint" style="font-weight:400">· written for the pipeline run, before any review</span></h4>${plain}` : ''}
+    ${plain ? `<h4>Auditor's notes <span class="hint" style="font-weight:400">· written for the pipeline run, before any review</span></h4>${untouched(c) ? '' : '<p class="hint" style="margin:0 0 6px"><b>Review decisions have changed this case since these notes were written; the summary above is current.</b></p>'}${plain}` : ''}
     <h4>Findings</h4><div>${c.findings.map(f => `<span class="chip c-BUS" style="margin:2px">${esc(plainCode(f))}</span>`).join(' ') || '<span class="hint">None left open.</span>'}</div>
     ${whole.length ? `<h4>Findings about the whole log</h4>${whole.map(flagCard).join('')}` : ''}
     ${recs.length ? `<h4>${recs.length} records · click one to trace and review it</h4>
@@ -849,6 +879,8 @@ function openRecord(id, field, keep) {
 /* ---------- records explorer with filters ---------- */
 const F = {src: '', band: '', bus: false, q: '', code: null, ids: null, label: ''};
 function setFilter(o) {
+  // a filter from a chart (a list of records or a flag type) starts from all records, so filters never stack into "0 of 155"
+  if (o.ids || o.code) { Object.assign(F, {src: '', band: '', bus: false, q: ''}); $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === '')); $('#f-bus').checked = false; $('#f-q').value = ''; }
   Object.assign(F, {code: null, ids: null, label: ''}, o);
   if (o.band !== undefined) $$('#f-band button').forEach(b => b.classList.toggle('on', b.dataset.v === o.band));
   if (!Object.keys(o).length) { Object.assign(F, {src: '', band: '', bus: false, q: ''}); $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.v === '')); $('#f-bus').checked = false; $('#f-q').value = ''; }
@@ -860,7 +892,7 @@ function renderTable() {
   const rows = D.records.filter(r => (!F.src || r.source === F.src) && (!F.band || r.band === F.band) && (!F.bus || r.cats.includes('BUS'))
     && (!F.code || r.flags.some(f => f.code === F.code)) && (!F.ids || F.ids.includes(r.id))
     && (!q || (r.id + ' ' + r.what + ' ' + r.flags.map(f => f.code).join(' ')).toLowerCase().includes(q)));
-  const lab = F.code ? F.code : F.ids ? F.label : '';
+  const lab = F.code ? capital(plainCode(F.code)) : F.ids ? F.label : '';
   $('#f-clear').style.display = lab ? 'inline-block' : 'none'; $('span', $('#f-clear')).textContent = lab;
   $('#f-count').textContent = `${rows.length} of ${D.records.length} records`;
   $('#rec-tbl tbody').innerHTML = rows.map(r => `<tr class="clk" data-id="${esc(r.id)}"><td>${esc(r.short)}${reviewedMark(r.id)}</td><td>${esc(r.source)}</td><td>${esc(r.date || '—')}</td><td>${esc(r.what)}</td>
@@ -916,7 +948,7 @@ function impact(extra) {
   const rids = [...new Set(extra.map(e => e.record_id || (A.FL[e.flag_id] || {}).rid).filter(r => REC[r]))];
   rids.forEach(rid => {
     const a = A.rs[rid], b = B.rs[rid];
-    if (a.confidence != null && Math.abs(a.confidence - b.confidence) > 0.05) out.push(`${esc(REC[rid].short)}: ${a.band} ${fmtN(a.confidence)} → <b>${b.band} ${fmtN(b.confidence)}</b>`);
+    if (a.confidence != null && Math.abs(a.confidence - b.confidence) > 0.05) out.push(`${esc(REC[rid].short)}: ${a.band} ${fmtN(a.confidence, 1)} → <b>${b.band} ${fmtN(b.confidence, 1)}</b>`);
     if (Math.abs((a.risk || 0) - (b.risk || 0)) > 0.05) out.push(`risk ${fmtN(a.risk || 0)} → <b>${fmtN(b.risk || 0)}</b>`);
   });
   B.cases.forEach(c => {
@@ -942,11 +974,11 @@ function flagCard(f) {
   const s = RV.R.flags[f.id] || {status: 'open'}, ms = RV.R.money.filter(x => x.flag === f.id && x.active && x.amount > 0);
   const dol = ms.reduce((a, x) => a + x.amount, 0), note = D.model.no_rate_note[f.code];
   return `<div class="flag ${f.cat} ${s.status}" data-flag="${esc(f.id)}"><span class="code">${esc(plainCode(f.code))}</span> <span class="chip c-${f.cat}">${KIND[f.cat]} · ${f.sev}</span>${stChip(s)}${dol ? `<span class="money">${fmt$(dol)} at stake</span>` : ''}
-    <div>${esc(f.reason)}</div>
+    <div>${esc(readable(f.reason))}</div>
     ${!dol && note && f.cat === 'BUS' ? `<div class="hint" style="margin:2px 0 0">${esc(note)}</div>` : ''}
     ${s.note ? `<div class="hint" style="margin:2px 0 0">${esc(capital(s.note))}.</div>` : ''}
     ${s.dec ? `<div class="hint" style="margin:2px 0 0">${capital(s.status)} by ${esc(s.dec.e.reviewer)}, ${when(s.dec.e.ts)}: “${esc(s.dec.e.reason)}”</div>` : ''}
-    <div class="fact">${s.dec ? '<button class="bt" data-act="undo">Undo</button>' : '<button class="bt" data-act="confirm">✓ Confirm</button><button class="bt warn" data-act="dismiss">✕ Dismiss</button>'}</div>
+    <div class="fact">${s.dec ? '<button class="bt" data-act="undo">Undo</button>' : s.status === 'resolved' ? '' : '<button class="bt" data-act="confirm">✓ Confirm</button><button class="bt warn" data-act="dismiss">✕ Dismiss</button>'}</div>
     <div class="fform" hidden><div class="rrow"><input type="text" class="f-reason" style="flex:1;min-width:220px"><input type="text" class="f-name" placeholder="Your name" value="${esc(reviewer())}" style="width:140px"><button class="bt pri" data-act="save">Save</button></div>
       <div class="prev f-prev"></div><span class="err f-err"></span></div></div>`;
 }
@@ -1005,18 +1037,20 @@ function renderTrace(id, v) {
     ['Source file', `${esc(r.file)} · ${esc(v.loc)}`, ''],
     ['Read', `<span class="raw">${esc(v.raw)}</span> · ${v.conf == null ? 'typed value, no OCR' : `OCR confidence ${fmtN(v.conf, 1)}%`} · <span class="hint">${esc(v.method || '')}</span>`, v.conf != null && v.conf < 90 ? 'warn' : ''],
     ['Parsed', `${esc(v.parsed ?? '—')}`, ''],
-    ['Value used', `<b>${esc(v.val)}</b>${v.rule ? ` <span class="hint">· rule: ${esc(v.rule)}</span>` : ''}${v.sel ? '' : ' <span class="hint">· not used: another reading was chosen</span>'}`, ''],
+    ['Value used', d && d.kind === 'corrected' ? `<s class="was">${esc(v.val)}</s> → <b>${esc(d.value)}</b> <span class="hint">· corrected by a reviewer</span>`
+      : `<b>${esc(v.val)}</b>${v.rule ? ` <span class="hint">· rule: ${esc(v.rule)}</span>` : ''}${v.sel ? '' : ' <span class="hint">· not used: another reading was chosen</span>'}`, ''],
     ['Checks', checks.length ? checks.map(c => `<span class="ck ${c.failed ? 'no' : 'ok'}">${c.failed ? '✗' : '✓'} ${esc(c.name)}</span>${c.rechecked ? ' <span class="hint">re-checked after review</span>' : ''}`).join(' ') : '<span class="hint">no arithmetic check uses this field</span>', checks.some(c => c.failed) ? 'warn' : ''],
     ['Flags', fl.length ? fl.map(x => `<span class="chip c-${x.cat}">${esc(plainCode(x.code))}</span>${stChip(R.flags[x.id])}`).join(' ') : '<span class="hint">none on this field</span>', fl.some(x => x.cat !== 'CTX') ? 'warn' : ''],
     ['Confidence', pf == null ? `not a key field · record <span class="chip b-${r.band}">${r.band} ${fmtN(r.confidence, 1)}</span>`
       : `field ${Math.round(pf * 100)}%${weakest === f && pf < 0.9 ? ' · <b>weakest field, so it sets the reading score</b>' : ''} → record <span class="chip b-${r.band}">${r.band} ${fmtN(r.confidence, 1)}</span>`, ''],
     ['Risk and case', `${r.risk ? `record risk ${fmtN(r.risk)} points` : 'no business finding on this record'}${cases.length ? ' → ' + cases.map(c => `<a href="#" class="case-link" data-case="${esc(c.case_id)}">${esc(caseName(c))}</a> (rank ${c.rank}, score ${fmtN(c.score)})`).join(', ') : ''}`, ''],
-    ['Review', d ? `<b>${d.kind === 'corrected' ? `corrected to ${esc(d.value)}` : 'confirmed as read'}</b> by ${esc(d.e.reviewer)}, ${when(d.e.ts)}: “${esc(d.e.reason || '')}”` : '<span class="hint">no decision yet</span>', 'rev'],
+    ['Review', !v.sel ? '<span class="hint">nothing to review: this reading was not used</span>'
+      : d ? `<b>${d.kind === 'corrected' ? `corrected to ${esc(d.value)}` : 'confirmed as read'}</b> by ${esc(d.e.reviewer)}, ${when(d.e.ts)}: “${esc(d.e.reason || '')}”` : '<span class="hint">no decision yet</span>', 'rev'],
   ];
   $('#trace').innerHTML = `<h4 class="trace-h">How “${esc(plainField(f))}” got here</h4><ol class="trace">${steps.map(([k, t, c]) => `<li class="${c}"><b class="k">${k}</b> ${t}</li>`).join('')}</ol>${v.sel ? reviewCard(id, v, d) : ''}`;
   $$('#trace .case-link').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openCase(a.dataset.case); }));
   if (!v.sel) return;
-  const cands = ((D.candidates[id] || {})[f] || [{v: v.val, src: ['value used']}]), numeric = cands.every(c => typeof c.v === 'number');
+  const cands = ((D.candidates[id] || {})[f] || [{v: v.val, src: ['value used']}]), numeric = D.model.numeric_fields.includes(f);
   const pick = () => {
     const ch = $('#rcard input[name=rc]:checked'); if (!ch) return null;
     if (ch.value === 'other') { const t = $('#rc-other').value.trim(); return t ? {v: numeric && isNum(t) ? Number(t) : t, src: 'typed by the reviewer'} : null; }
@@ -1025,13 +1059,18 @@ function renderTrace(id, v) {
   const build = () => { const p = pick(); if (!p) return null;
     return ReviewEngine.newDecision({action: sameVal(p.v, v.val) ? 'confirm_value' : 'correct_value', record_id: id, field: f, old_value: v.val, new_value: p.v,
       source: p.src, reason: $('#rc-reason').value.trim(), reviewer: $('#rc-name').value.trim(), run_id: D.meta.run_id}); };
-  const prev = () => { const e = build(); $('#rc-prev').innerHTML = e ? impact([e]) : ''; };
+  const prev = () => { const e = build(); $('#rc-prev').innerHTML = !e ? '' : numeric && !isNum(e.new_value) ? '<span class="err">This field takes a number.</span>' : impact([e]); };
   $$('#rcard input').forEach(i => { i.addEventListener('input', prev); i.addEventListener('change', prev); });
   $('#rc-other').addEventListener('focus', () => { $('#rcard input[value=other]').checked = true; });
   $('#rc-save').addEventListener('click', () => {
     const e = build(), err = $('#rc-err');
     if (!e) { err.textContent = 'Pick a value or type one.'; return; }
+    if (numeric && !isNum(e.new_value)) { err.textContent = 'This field takes a number, e.g. 680.'; return; }
     if (e.action === 'correct_value' && !e.reason) { err.textContent = 'A reason is required for a correction.'; return; }
+    // 6: confirming a value that fails one of its own checks needs a reason too
+    const s0 = RV.R.rs[id] || {}, failsCheck = numeric && (s0.checks || []).filter(c => c.fields.includes(f))
+      .some(c => ReviewEngine.evalCheck(c.name, {...s0.v, [f]: Number(e.new_value)}, D.score_in[id]) === true);
+    if (e.action === 'confirm_value' && failsCheck && !e.reason) { err.textContent = 'This value fails a check: say why it is right.'; return; }
     if (!e.reviewer) { err.textContent = 'Add your name, so the log shows who decided.'; return; }
     if (!e.reason) e.reason = 'matches the document';
     setReviewer(e.reviewer); rvAdd(e);
@@ -1045,7 +1084,8 @@ const docName = rid => { const [doc, part] = String(rid).split(/[#:]/); const n 
   return part ? `${n} (${part.replace(/^p(\d+)$/, 'page $1').replace(/^img0*(\d+)$/, 'image $1')})` : `${n}, whole log`; };
 function caseSummary(c) {
   const R = RV.R, P = D.model.sev_points, recs = c.records.map(x => REC[x]).filter(Boolean), src = [];
-  const cite = (rid, field, text) => { let i = src.findIndex(s => s.rid === rid && s.field === field); if (i < 0) { src.push({rid, field, text}); i = src.length - 1; } return `<a href="#" class="cite" data-i="${i}">${i + 1}</a>`; };
+  // one number per cited fact: the same record and field cited for a different finding gets its own number
+  const cite = (rid, field, text, key = `${rid}|${field}`) => { let i = src.findIndex(s => s.key === key); if (i < 0) { src.push({rid, field, text, key}); i = src.length - 1; } return `<a href="#" class="cite" data-i="${i}">${i + 1}</a>`; };
   const fileOf = rid => (REC[rid] ? REC[rid].file : (R.FL[Object.keys(R.FL).find(k => R.FL[k].rid === rid)] || {}).file) || rid;
   const flags = (D.case_flags[c.case_id] || []).map(id => R.FL[id]).filter(Boolean);
   const live = flags.filter(f => !['dismissed', 'resolved'].includes(R.flags[f.id].status));
@@ -1056,20 +1096,33 @@ function caseSummary(c) {
   const groups = Object.values(byCode).sort((a, b) => (P[b[0].sev] - P[a[0].sev]) || (b.length - a.length));
   groups.slice(0, 4).forEach(list => {
     const f = list[0], who = REC[f.rid] ? REC[f.rid].short : docName(f.rid);
-    out.push(`${capital(plainCode(f.code))} (${f.sev}${list.length > 1 ? `, ${list.length} times` : ''}). ${esc(who)}: ${esc(f.reason)}${cite(f.rid, f.field, `${who} · ${plainCode(f.code)}${f.field ? ' · ' + plainField(f.field) : ''} · ${fileOf(f.rid)}`)}`);
+    out.push(`${capital(plainCode(f.code))} (${f.sev}${list.length > 1 ? `, ${list.length} times` : ''}). ${esc(who)}: ${esc(readable(f.reason))}${cite(f.rid, f.field, `${who} · ${plainCode(f.code)}${f.field ? ' · ' + plainField(f.field) : ''} · ${fileOf(f.rid)}`, `${f.rid}|${f.field}|${f.code}`)}`);
   });
-  if (groups.length > 4) out.push(`${groups.length - 4} more kind${groups.length > 5 ? 's' : ''} of finding are listed under Findings.`);
+  const more = groups.length - 4;
+  if (more > 0) out.push(`${more} more kind${more > 1 ? 's' : ''} of finding ${more > 1 ? 'are' : 'is'} listed under Findings.`);
   const items = (D.case_money[c.case_id] || []).map(id => R.money.find(m => m.id === id)).filter(m => m && m.active && m.amount > 0);
   const credit = items.filter(m => m.kind === 'credit'), split = items.filter(m => m.kind === 'split'), sum = l => l.reduce((a, m) => a + m.amount, 0);
   if (items.length) {
     const parts = [];
     if (credit.length) { const t = credit.slice().sort((a, b) => b.amount - a.amount)[0], fld = t.fuel_bc * t.rate_bc > t.fuel_ab * t.rate_ab ? 'fuel_bc' : 'fuel_ab';
       parts.push(`${fmt$(sum(credit))} of fuel tax credit claimed with no receipt, over ${credit.length} trips (litres bought × that quarter's IFTA rate; largest: ${esc(REC[t.rid].short)}, ${fmt$(t.amount)})${cite(t.rid, fld, `${REC[t.rid].short} · ${plainField(fld)} · ${REC[t.rid].file}`)}`); }
-    if (split.length) { const t = split[0]; parts.push(`${fmt$(sum(split))} from km logged outside BC that the likely route puts in BC${cite(t.rid, 'km_bc', `${REC[t.rid].short} · km in BC · ${REC[t.rid].file}`)}`); }
-    out.push(`Tax at stake: ${fmt$(c.dollars)}, made up of ${parts.join(', and ')}.`);
+    if (split.length) {
+      const t = split[0], q = D.quarters, net = ['ab', 'bc'].reduce((a, j) => a + Math.round(q.reduce((x, r) => x + r[`tax_${j}_est`] - r[`tax_${j}_logged`], 0)), 0);
+      // the split table nets out the trips that lean the other way; the case counts only those that lower the tax
+      const allSplit = (D.case_money[c.case_id] || []).map(id => R.money.find(m => m.id === id)).filter(m => m && m.kind === 'split');
+      const asRun = allSplit.every(m => !m.changed && !['dismissed', 'resolved'].includes((R.flags[m.flag] || {}).status));
+      const lean = Math.abs(net - sum(split)) > 0.5 && asRun ? ` (the split table shows a net +${fmt$(net)}, because it also counts trips that lean the other way)` : '';
+      parts.push(`${fmt$(sum(split))} from km logged outside BC that the likely route puts in BC${lean}${cite(t.rid, 'km_bc', `${REC[t.rid].short} · km in BC · ${REC[t.rid].file}`)}`);
+    }
+    const was = Math.abs(c.dollars - c.base_dollars) > 0.5 ? ` (${fmt$(c.base_dollars)} before review decisions)` : '';
+    out.push(`Tax at stake: ${fmt$(c.dollars)}${was}, made up of ${parts.join(', and ')}.`);
   } else {
-    const note = live.map(f => D.model.no_rate_note[f.code]).find(Boolean);
-    out.push(`No tax amount is computed for this case${note ? ': ' + note.charAt(0).toLowerCase() + note.slice(1) : ''}.`);
+    const why = {'Fabricated or copied evidence': 'its findings question whether the evidence is genuine, not a quantity of taxed fuel',
+      'Fuel bought with no travel': 'no IFTA rate is on file for that quarter, and the risk is kilometres that were not reported',
+      'Fuel not eligible for credit': 'gasoline is not IFTA diesel, so no credit is at stake'}[c.mechanism] || 'no IFTA rate is on file for these trips';
+    out.push(c.base_dollars > 0.5
+      ? `No tax is at stake any more: review decisions removed the ${fmt$(c.base_dollars)} this case had (the review log shows who and why).`
+      : `No tax amount is computed for this case: ${why}.`);
   }
   const weak = recs.filter(r => r.band !== 'High').sort((a, b) => a.confidence - b.confidence);
   if (weak.length) out.push(`${weak.length} of ${recs.length} records need their reading checked first; the weakest is ${esc(weak[0].short)} (${weak[0].band}, ${fmtN(weak[0].confidence)}): ${esc((weak[0].reasons || '').split(';')[0])}${cite(weak[0].id, null, `${weak[0].short} · reading confidence · ${weak[0].file}`)}.`);
@@ -1096,7 +1149,7 @@ function applyReview() {
 function rvAdd(e) {
   const msg = impact([e]).replace(/^If saved: /, '');
   RV.log.push(e); rvSave(); applyReview();
-  toast(`<b>Saved to the review log${RV.api ? '' : ' in this browser'}.</b> ${msg}`);
+  toast(`<b>${['undo', 'reset'].includes(e.action) ? 'Undone, and the undo is logged' : 'Saved to the review log'}${RV.api ? '' : ' in this browser'}.</b> ${msg}`);
   rvSync();
   const v = RV.view;
   if (v?.type === 'record') openRecord(v.id, v.field, true); else if (v?.type === 'case') openCase(v.id, true); else if (v?.type === 'log') openLog(true);
@@ -1128,16 +1181,20 @@ async function rvSync() {
 }
 setInterval(() => { if (RV.api && RV.log.some(e => !RV.synced.has(e.id))) rvSync(); }, 30000);
 
+const inForce = () => RV.R ? Object.keys(RV.R.st.flags).length + Object.values(RV.R.st.values).reduce((a, v) => a + Object.keys(v).length, 0) : 0;
 function rvPill() {
-  const n = RV.log.length, wait = RV.log.filter(e => !RV.synced.has(e.id)).length;
+  const n = inForce(), wait = RV.log.filter(e => !RV.synced.has(e.id)).length;
   const where = !RV.api ? 'in this browser' : RV.online === false || wait ? `${wait} waiting to sync` : 'saved to S3';
-  $('#rv-pill').innerHTML = `✎ Review log${n ? ` · ${n}` : ''}${n ? `<span class="pst">· ${where}</span>` : ''}`;
+  $('#rv-pill').title = `${n} decision${n === 1 ? '' : 's'} in force · ${RV.log.length} entries in the log, undone ones included`;
+  $('#rv-pill').innerHTML = `✎ Review log${n ? ` · ${n}` : ''}${n || (RV.api && wait) ? `<span class="pst">· ${where}</span>` : ''}`;
 }
 
 const ACT = {confirm_flag: 'Confirmed flag', dismiss_flag: 'Dismissed flag', correct_value: 'Corrected value', confirm_value: 'Confirmed value', undo: 'Undid a decision', reset: 'Undid all decisions'};
 function openLog(keep) {
   RV.view = {type: 'log'};
-  const rows = [...RV.log].sort((a, b) => (a.ts < b.ts ? 1 : -1)), undone = RV.R.st.undone;
+  const undone = RV.R.st.undone, all = [...RV.log].sort((a, b) => (a.ts < b.ts ? 1 : -1));
+  // by default only the decisions in force; the full history (undone entries, undos, resets) is one click away
+  const rows = RV.showAll ? all : all.filter(e => !undone.has(e.id) && !['undo', 'reset'].includes(e.action));
   const on = e => { const r = REC[e.record_id]; return `${esc(r ? r.short : e.record_id ? docName(e.record_id) : '')}${e.field ? ' · ' + esc(plainField(e.field)) : ''}${e.code ? ' · ' + esc(plainCode(e.code)) : ''}`; };
   openDrawer(`<h2>Review log</h2>
     <div class="meta">Every decision, newest first. Entries are only ever added: an undo is a new entry, and the original readings are never changed. The pipeline applies this log on its next run.</div>
@@ -1145,15 +1202,17 @@ function openLog(keep) {
     <div class="rrow logbar"><button class="bt" id="lg-jsonl">Export JSON Lines</button><button class="bt" id="lg-csv">Export CSV</button>${RV.api ? '<button class="bt" id="lg-sync">Sync now</button>' : ''}
       <span style="margin-left:auto"></span><input type="text" id="lg-reason" placeholder="Reason to undo everything" style="width:220px"><button class="bt warn" id="lg-reset"${rows.length ? '' : ' disabled'}>Undo all</button></div>
     <span class="err" id="lg-err"></span>
-    <div class="tbl-wrap" style="max-height:65vh;margin-top:8px"><table><thead><tr><th>When</th><th>Reviewer</th><th>Decision</th><th>On</th><th>Change</th><th>Reason</th><th></th></tr></thead><tbody>${rows.map(e =>
+    <div class="rrow"><label><input type="checkbox" id="lg-all"${RV.showAll ? ' checked' : ''}> Show the full history (${all.length} entries, with undone decisions, undos and resets)</label></div>
+    <div class="tbl-wrap" style="max-height:calc(100vh - 290px);margin-top:8px"><table style="font-size:14.5px"><thead><tr><th>When</th><th>Reviewer</th><th>Decision</th><th>On</th><th>Change</th><th>Reason</th><th></th></tr></thead><tbody>${rows.map(e =>
       `<tr${undone.has(e.id) ? ' style="opacity:.5"' : ''}><td style="white-space:nowrap">${when(e.ts)}</td><td>${esc(e.reviewer)}</td><td>${ACT[e.action] || esc(e.action)}${undone.has(e.id) ? ' <span class="st st-dismissed">undone</span>' : ''}</td><td>${on(e)}</td>
       <td>${e.action === 'correct_value' ? `${esc(e.old_value)} → <b>${esc(e.new_value)}</b>` : ''}</td><td>${esc(e.reason)}</td>
-      <td style="white-space:nowrap">${RV.api ? (RV.synced.has(e.id) ? '<span class="st st-confirmed">in S3</span>' : '<span class="st st-recheck">waiting</span>') : ''}${!undone.has(e.id) && !['undo', 'reset'].includes(e.action) ? ` <button class="bt" data-undo="${esc(e.id)}">Undo</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">No decisions yet. Open any record, click a value or a flag, and review it.</td></tr>'}</tbody></table></div>`, keep);
+      <td style="white-space:nowrap">${RV.api ? (RV.synced.has(e.id) ? '<span class="st st-confirmed">in S3</span>' : '<span class="st st-recheck">waiting</span>') : ''}${!undone.has(e.id) && !['undo', 'reset'].includes(e.action) ? ` <button class="bt" data-undo="${esc(e.id)}">Undo</button>` : ''}</td></tr>`).join('') || `<tr><td colspan="7" class="hint">${all.length ? 'No decisions in force. Tick “Show the full history” to see the undone ones.' : 'No decisions yet. Open any record, click a value or a flag, and review it.'}</td></tr>`}</tbody></table></div>`, keep);
   const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   const cols = ['id', 'ts', 'reviewer', 'action', 'record_id', 'field', 'flag_id', 'code', 'old_value', 'new_value', 'source', 'reason', 'ref', 'run_id'];
   $('#lg-jsonl').onclick = () => download(`review_decisions_${D.meta.run_id}.jsonl`, RV.log.map(e => JSON.stringify(e)).join('\n') + '\n', 'application/x-ndjson');
   $('#lg-csv').onclick = () => download(`review_decisions_${D.meta.run_id}.csv`, [cols.join(','), ...RV.log.map(e => cols.map(k => `"${String(e[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv');
   if ($('#lg-sync')) $('#lg-sync').onclick = () => rvSync();
+  $('#lg-all').onchange = e => { RV.showAll = e.target.checked; openLog(true); };
   $('#lg-reset').onclick = () => {
     const reason = $('#lg-reason').value.trim();
     if (!reason) { $('#lg-err').textContent = 'Give a reason to undo everything; it is logged too.'; return; }
@@ -1183,10 +1242,12 @@ const STEPS = [
   ['#kpis', 'Start here', 'Six key numbers', 'Each tile says what it counts. Click any tile to open the detail behind it.'],
   ['#p-top3', 'Question 1 · What to audit', 'The three to audit first', 'The highest-scoring case of each kind of problem, in plain words, with what to ask the carrier for. Click a card for the full story and its records.'],
   ['#p-rank', 'Question 1 · What to audit', 'All 15 cases, ranked', 'Each bar is one case, scored by its findings and the money at stake. Stars mark the top case of each kind. Click a bar to open a case.'],
-  ['#p-stake', 'Question 2 · How much', 'The money at stake', 'Log 2 records fuel tax paid on 52,871 L, with no receipts. Without receipts the credit is not allowed: $5,722. The return is rebuilt from the logs, since the filed return was not provided.'],
+  ['#p-stake', 'Question 2 · How much', 'The money at stake', () => Math.abs(D.kpis.unsupported - D.kpis_base.unsupported) > 0.5
+    ? `After review decisions, Log 2's unsupported fuel credit is ${fmt$(D.kpis.unsupported)} (it was ${fmt$(D.kpis_base.unsupported)}). The review log shows who changed it and why.`
+    : `Log 2 records fuel tax paid on 52,871 L, with no receipts. Without receipts the credit is not allowed: ${fmt$(D.kpis.unsupported)}. The return is rebuilt from the logs, since the filed return was not provided.`],
   ['#p-tax', 'Question 2 · How much', 'The same trips, three ways', 'Tax as logged, without the receipts, and under the IFTA default. The gap between the first two bars is the $5,722.'],
   ['#p-split', 'Question 2 · How much', 'Km moved between provinces', 'Re-routing each trip moves km back into BC, but this adds only $47. The missing receipts are the real issue.'],
-  ['#p-bands', 'Question 3 · Trust', 'Can the reading be trusted?', '133 of 155 records match their documents with high confidence. The 22 Medium or Low records go to a person.'],
+  ['#p-bands', 'Question 3 · Trust', 'Can the reading be trusted?', () => `${D.records.filter(r => r.band === 'High').length} of ${D.records.length} records match their documents with high confidence. The ${D.kpis.need_person} Medium or Low records go to a person.`],
   ['#p-matrix', 'Question 3 · Trust', 'Reading error or anomaly?', 'A low score means check the image. A business flag means ask the carrier. The two are kept apart, so a misread is not mistaken for fraud.'],
   ['#p-evid', 'Question 3 · Trust', 'Every number traces to its page', 'Click here, or any record, to see the scanned page with the value boxed and every value read from that row.'],
   ['#rv-pill', 'Review', 'A person has the last word', 'Open any record, click a value or a flag, then confirm, dismiss or correct it, with a reason. Scores, dollars and the ranking update at once. Every decision goes to a log; the original reading is never changed, and the pipeline applies the log on its next run.'],
@@ -1195,13 +1256,13 @@ const STEPS = [
 let ti = -1, tcur = null;
 const W_ = $('#welcome'), POP = $('#tour-pop');
 function closeWelcome() { W_.classList.remove('on'); }
-function clearCur() { if (tcur) { tcur.classList.remove('tour-on'); tcur.style.transform = ''; } tcur = null; }
+function clearCur() { if (tcur) { tcur.classList.remove('tour-on'); tcur.style.transform = ''; } tcur = null; $('header.top').classList.remove('tour-lift'); }
 function tourStart() { closeWelcome(); closeDrawer(); $('#focus').classList.remove('open'); $('#tour-dim').classList.add('on'); tourGo(0); }
 function tourEnd() { ti = -1; clearCur(); $('#tour-dim').classList.remove('on'); POP.classList.remove('on'); }
 function tourGo(i) {
   if (i < 0) return; if (i >= STEPS.length) { tourEnd(); return; }
   ti = i; clearCur(); POP.classList.remove('on');
-  const [sel, ch, h, d] = STEPS[i], el_ = $(sel); if (!el_) { tourGo(i + 1); return; }
+  const [sel, ch, h, d0] = STEPS[i], el_ = $(sel), d = typeof d0 === 'function' ? d0() : d0; if (!el_) { tourGo(i + 1); return; }
   $('.step', POP).textContent = `${ch} · ${i + 1} of ${STEPS.length}`; $('h3', POP).textContent = h; $('p', POP).textContent = d;
   $('.dots', POP).innerHTML = STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
   $('#t-back').style.visibility = i ? 'visible' : 'hidden'; $('#t-next').textContent = i === STEPS.length - 1 ? 'Finish' : 'Continue';
@@ -1209,7 +1270,7 @@ function tourGo(i) {
   scrollTo({top: Math.max(0, scrollY + r.top - (fits ? (innerHeight - r.height) / 2 + 20 : 90)), behavior: 'smooth'});
   setTimeout(() => {
     if (ti !== i) return;
-    tcur = el_; el_.classList.add('tour-on');
+    tcur = el_; el_.classList.add('tour-on'); $('header.top').classList.toggle('tour-lift', !!el_.closest('header'));
     const r0 = el_.getBoundingClientRect(), k = Math.max(1, Math.min(1.04, (innerWidth - 24) / r0.width, (innerHeight - 24) / r0.height));
     el_.style.transform = `scale(${k})`;
     setTimeout(() => { if (ti === i) placePop(); }, 360);

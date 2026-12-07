@@ -15,6 +15,13 @@ const ReviewEngine = (() => {
     'HANDWRITTEN_ENTRY', 'OVERWRITTEN_VALUE', 'VALUE_FROM_FORMULA'];
   const KM = ['ab', 'bc', 'sk', 'mb', 'on', 'qc', 'yt'];
   const num = x => (x === null || x === undefined || x === '' || isNaN(Number(x))) ? null : Number(x);
+  // round like Python's round(x, d): on the exact binary value, ties to even, so the browser shows
+  // the same number as the pipeline
+  function rnd(x, d) {
+    const p = 2 ** (d + 1);
+    if (Number.isInteger(x * p) && Math.abs(x * p) % 2 === 1) { const f = Math.floor(x * 10 ** d); return (f % 2 === 0 ? f : f + 1) / 10 ** d; }
+    return Number(x.toFixed(d));
+  }
 
   /* ---------- the log: replay into the current decision per flag and per value ---------- */
   function effective(log) {
@@ -58,8 +65,10 @@ const ReviewEngine = (() => {
   }
 
   function recordState(D, rid, st) {
-    const si = D.score_in[rid], M = D.model, rv = st.values[rid] || {};
+    const si = D.score_in[rid], M = D.model, rv = {...(st.values[rid] || {})};
     if (!si) return null;
+    // a number field corrected to something that isn't a number is ignored, as the pipeline does
+    for (const f in rv) if (rv[f].kind === 'corrected' && M.numeric_fields.includes(f) && num(rv[f].value) === null) delete rv[f];
     const reviewed = Object.keys(rv), corrected = reviewed.filter(f => rv[f].kind === 'corrected');
     const v = {...si.v};
     corrected.forEach(f => { if (f in v || /^(km|fuel)_|odometer|distance|litres|price|total/.test(f)) v[f] = num(rv[f].value); });
@@ -92,12 +101,12 @@ const ReviewEngine = (() => {
     if (nFail) score = Math.min(score, M.contradiction_cap);
     if (missingKey.length) score = Math.min(score, M.missing_key_cap);
     if (unreadable.length) score = Math.min(score, M.unreadable_cap);
-    score = Math.round(score * 10) / 10;
+    score = rnd(score, 1);
 
     const reasons = [];
     if (extraction < 0.9) {
       const weakest = pf.reduce((a, k) => per[k] < per[a] ? k : a, pf[0]);
-      reasons.push(si.cause[weakest] ? `${label(weakest)} ${si.cause[weakest]}` : `${label(weakest)} read at ${Math.round(per[weakest] * 100)}%`);
+      reasons.push(si.cause[weakest] ? `${label(weakest)} ${si.cause[weakest]}` : `${label(weakest)} read at ${rnd(per[weakest] * 100, 0)}%`);
     }
     if (missing.length) reasons.push('missing ' + missing.map(m => m.name).join(', '));
     checks.filter(c => c.failed).forEach(c => reasons.push('fails: ' + c.name));
@@ -120,7 +129,7 @@ const ReviewEngine = (() => {
           const c = r.checks.find(x => x.name === viaCheck[0]);
           if (c && c.rechecked && !c.failed) { status = 'resolved'; note = `passes "${c.name}" after the correction`; }
         } else if (FIELD_FLAGS.includes(f.code) && f.field && r.corrected.includes(f.field)) {
-          status = 'resolved'; note = `${f.field.replaceAll('_', ' ')} was corrected by a reviewer`;
+          status = 'resolved'; note = 'the value was corrected by a reviewer';
         } else if (f.code === 'PROVINCE_SPLIT_IMPLAUSIBLE') {
           const m = money.find(x => x.flag === id);
           if (m && m.resolved) { status = 'resolved'; note = 'the corrected split is within tolerance of the route estimate'; }
@@ -141,11 +150,11 @@ const ReviewEngine = (() => {
       let amount = m.amount, changed = false, resolved = false;
       if (m.kind === 'credit' && r && (r.corrected.includes('fuel_ab') || r.corrected.includes('fuel_bc'))) {
         const fa = num(v.fuel_ab) || 0, fb = num(v.fuel_bc) || 0;
-        amount = Math.round((fa * m.rate_ab + fb * m.rate_bc) * 100) / 100; changed = true;
+        amount = rnd(fa * m.rate_ab + fb * m.rate_bc, 2); changed = true;
       }
       if (m.kind === 'split' && r && (r.corrected.includes('km_bc') || r.corrected.includes('distance_km'))) {
         const kb = num(v.km_bc) ?? 0, d = num(v.distance_km) ?? m.distance_km, diff = kb - m.est_km_bc;
-        amount = Math.round(-diff * m.l_per_km * m.gap * 100) / 100; changed = true;
+        amount = rnd(-diff * m.l_per_km * m.gap, 2); changed = true;
         resolved = Math.abs(diff) <= Math.max(m.tol_km, 0.1 * d);
       }
       return {...m, amount, changed, resolved};
@@ -175,7 +184,7 @@ const ReviewEngine = (() => {
     const records = {};
     D.records.forEach(r => {
       const s = rs[r.id], bus = r.flags.filter(f => f.cat === 'BUS' && live(f.id));
-      const risk = Math.round(codeScore(bus, P, M.repeat_bonus) * 10) / 10;
+      const risk = rnd(codeScore(bus, P, M.repeat_bonus), 1);
       const dollars = money.filter(m => m.rid === r.id && m.active && m.amount > 0).reduce((a, m) => a + m.amount, 0);
       records[r.id] = s ? {...s, risk: risk || null, dollars} : {risk: risk || null, dollars};
     });
@@ -184,7 +193,7 @@ const ReviewEngine = (() => {
     let cases = D.cases_base.map(c => {
       const flags = (D.case_flags[c.case_id] || []).filter(live).map(id => FL[id]);
       const items = (D.case_money[c.case_id] || []).map(id => moneyBy[id]).filter(m => m.active && m.amount > 0);
-      const dollars = Math.round(items.reduce((a, m) => a + m.amount, 0) * 100) / 100;
+      const dollars = rnd(items.reduce((a, m) => a + m.amount, 0), 2);
       if (!flags.length) return {...c, score: 0, dollars: 0, mechanism: c.mechanism, cleared: true, findings: []};
       let score = codeScore(flags, P, M.repeat_bonus) + Math.min(M.max_dollar_points, dollars / M.dollars_per_point);
       const byMech = {};
@@ -197,13 +206,13 @@ const ReviewEngine = (() => {
       const mechanism = pool.reduce((a, m) => byMech[m] > byMech[a] ? m : a, pool[0]) || null;
       const counts = {};
       flags.slice().sort((a, b) => P[b.sev] - P[a.sev]).forEach(f => { counts[f.code] = (counts[f.code] || 0) + 1; });
-      return {...c, score: Math.round(score * 10) / 10, dollars, mechanism, cleared: false,
+      return {...c, score: rnd(score, 1), dollars, mechanism, cleared: false,
         findings: Object.entries(counts).map(([k, n]) => `${k} x${n}`)};
     });
     cases.sort((a, b) => (a.cleared - b.cleared) || (b.score - a.score) || (base[a.case_id].rank - base[b.case_id].rank));
     cases.forEach((c, i) => {
       const b = base[c.case_id];
-      Object.assign(c, {rank: i + 1, base_rank: b.rank, base_score: b.score, base_dollars: b.dollars});
+      Object.assign(c, {rank: i + 1, base_rank: b.rank, base_score: b.score, base_dollars: b.dollars, base_mechanism: b.mechanism});
     });
 
     const groups = [];
@@ -237,7 +246,7 @@ const ReviewEngine = (() => {
     }
     return Object.values(rows).map(r => ({...r, reviewed: r.confirmed + r.dismissed,
       precision: r.confirmed + r.dismissed ? r.confirmed / (r.confirmed + r.dismissed) : null}))
-      .sort((a, b) => (b.reviewed - a.reviewed) || (b.flags - a.flags) || a.code.localeCompare(b.code));
+      .sort((a, b) => (b.reviewed + b.resolved - a.reviewed - a.resolved) || (b.flags - a.flags) || a.code.localeCompare(b.code));
   }
 
   function newDecision(o) {
@@ -245,6 +254,6 @@ const ReviewEngine = (() => {
     return {id, ts: new Date().toISOString(), ...o};
   }
 
-  return {effective, recompute, newDecision, evalCheck, num};
+  return {effective, recompute, newDecision, evalCheck, num, rnd};
 })();
 if (typeof module !== 'undefined') module.exports = ReviewEngine;

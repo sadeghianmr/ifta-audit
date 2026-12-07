@@ -25,6 +25,7 @@ import pandas as pd
 from ifta_audit.gold import risk as R
 from ifta_audit.gold.reference import benchmarks, tax_rates
 from ifta_audit.silver import confidence as C
+from ifta_audit.silver.schema import NUMERIC as SCHEMA_NUMERIC
 
 SOURCE_FILES = {"distance_log_1": "Distance_log_1.xlsx", "distance_log_2": "Distance_log_2.pdf",
                 "fuel_invoices": "Fuel_Invoices.docx"}
@@ -102,11 +103,24 @@ def _score_inputs(rec: dict, kind: str, fv: pd.DataFrame, flags: pd.DataFrame, r
     missing = [n for n, present in required.items() if not present(rec)]
     applicable = [{"name": n, "failed": bool(fb & codes), "fields": CHECK_FIELDS.get(n, [])}
                   for n, applies, fb in checks if applies(rec)]
+    # the factors are recomputed at full precision: the silver table rounds them to 3 decimals, and
+    # rounding twice would put the browser 0.1 away from the pipeline on some records
+    reliability = C.RELIABILITY.get(rec["source_type"], 0.8)
+    for code, penalty in C.RELIABILITY_PENALTY.items():
+        if code in codes:
+            reliability -= penalty
+    n_failed = sum(c["failed"] for c in applicable)
+    factors = {
+        "extraction": min(per_field.values()) if per_field else 1.0,
+        "consistency": 1 - n_failed / len(applicable) if applicable else 0.5,
+        "completeness": 1 - len(missing) / len(required),
+        "reliability": max(reliability, 0.0),
+    }
     rel_reasons = [c.lower().replace("_", " ") for c in C.RELIABILITY_PENALTY if c in codes and c not in C.CAP_LABEL]
     unreadable = sorted({f.field or "row" for f in flags.itertuples() if f.code in C.UNREADABLE})
     return {
-        "factors": {k: _num(rec.get(f"conf_{k}")) for k in C.WEIGHTS},
-        "per_field": {k: round(v, 4) for k, v in per_field.items()},
+        "factors": factors,
+        "per_field": per_field,
         "cause": cause,
         "missing": [{"name": n, "fields": REQUIRED_FIELDS.get(n, [])} for n in missing],
         "checks": applicable,
@@ -213,7 +227,7 @@ def build_review_model(trips_g, txns_g, s_trips, s_txns, values, dq_flags, all_f
             rec = _clean(rec)
             si = _score_inputs(rec, kind, fv_by.get(rec[key], empty_fv), fl_by.get(rec[key], empty_fl),
                                reviewed.get(rec[key], frozenset()))
-            if abs(_confidence(si) - rec["confidence"]) > 0.11:
+            if _confidence(si) != rec["confidence"]:
                 raise ValueError(f"confidence export does not match the pipeline for {rec[key]}: "
                                  f"{_confidence(si)} vs {rec['confidence']}")
             score_in[rec[key]] = si
@@ -323,6 +337,7 @@ def build_review_model(trips_g, txns_g, s_trips, s_txns, values, dq_flags, all_f
             "mechanisms": {k: sorted(v) for k, v in R.MECHANISMS.items()}, "second_share": R.SECOND_CASE_SHARE,
             "km_tol": 1, "money_tol": 0.05, "no_rate_note": NO_RATE_NOTE,
             "required_n": {"trip": len(C.TRIP_REQUIRED), "txn": len(C.TXN_REQUIRED)},
+            "numeric_fields": sorted(SCHEMA_NUMERIC),
         },
         "score_in": score_in, "money": money, "case_flags": dict(case_flags), "case_money": dict(case_money),
         "candidates": cands, "doc_flags": doc_flags,

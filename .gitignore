@@ -16,3 +16,7 @@ data/gold/*
 !data/silver/.gitkeep
 !data/gold/.gitkeep
 .pytest_cache/
+
+# scratch output and reviewer decision logs (they name reviewers) stay out of the repo
+_scratch/
+data/review/

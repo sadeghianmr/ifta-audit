@@ -56,7 +56,7 @@ NOTES = {
         "shows": "Each has a receipt with the same litres, price and total (29.23 L at $1.129, $33.00). "
                  "Receipt 5 misspells its own station and prints a US area code.",
         "matters": "The amounts are small, but if these are copied, none of the carrier's receipts can be "
-                   "relied on, including any it sends for case 1.",
+                   "relied on, including any it sends for the Log 2 truck.",
         "ask_long": "The original receipts and the vehicle's service history.",
     },
     "fuel_without_trips": {
@@ -75,8 +75,8 @@ NOTES = {
         "says": "One date, Caledon, ON to Red Deer, AB: 3,250 km.",
         "shows": "Far past a 13-hour driving day. The only fuel linked to it is a 46 L gasoline receipt, "
                  "about 4% of what a heavy truck needs.",
-        "matters": "Either the distance or the fuel record is wrong. It is the same kind of problem as case 2, "
-                   "so it is listed under Also worth opening.",
+        "matters": "Either the distance or the fuel record is wrong. It is the same kind of problem as the copied evidence "
+                   "case, so it is listed under Also worth opening.",
         "ask": "fuel and trip records for that date",
     },
 }

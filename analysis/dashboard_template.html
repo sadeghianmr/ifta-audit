@@ -441,7 +441,7 @@ const plainField = f => FIELD[f] || String(f).replaceAll('_', ' ');
 // reasons written by the pipeline name other records by id; show the names an auditor knows instead
 const IDS = /(distance_log_\d+(?:#p\d+)?:r\d+|fuel_invoices#img\d+:[tl]\d+)/g;
 const readable = t => String(t ?? '').replace(IDS, m => (typeof REC !== 'undefined' && REC[m]) ? REC[m].short : m);
-const plainCode = c => String(c).replace(/_/g, ' ').toLowerCase().replace(/ x(\d+)$/, ' ×$1');
+const plainCode = c => String(c).replace(/_/g, ' ').toLowerCase().replace(/ x(\d+)$/, ' ×$1').replace(/\bml\b/g, 'ML');
 const caseName = c => PRIO[c.case_id] ? (D.notes[c.case_id]?.title || c.label) : c.label;
 const caseTag = c => PRIO[c.case_id] ? `Audit priority ${PRIO[c.case_id]} · score rank ${c.rank} of ${D.cases.length}` : `Score rank ${c.rank} of ${D.cases.length}`;
 
@@ -596,7 +596,7 @@ const CHARTS = {
       const b = rounded(s, L, y, Math.max(sc(r.n), 2), h, 4, CAT[r.category][0], 'mark clk');
       txt(s, L + sc(r.n) + 6, y + h / 2 + 5, r.n, {'font-size': 13.5, 'font-weight': 700});
       hover(b, `<b>${esc(r.code)}</b> · ${CAT[r.category][1]}<br>${r.n} flags on ${r.records} records<br>${esc(readable(r.example))}`);
-      b.addEventListener('click', () => setFilter({code: r.code}));
+      b.addEventListener('click', () => openFlagType(r.code));
     });
     box.appendChild(s);
     const lg = document.createElement('div'); lg.className = 'legend';
@@ -686,14 +686,13 @@ const CHARTS = {
   },
   scorecard(box, big) {
     const all = RV.R ? RV.R.scorecard : [], rows = all.slice(0, big ? all.length : 10), done = all.reduce((a, r) => a + r.reviewed, 0);
-    const onRecords = code => D.records.some(r => r.flags.some(f => f.code === code));
     const w = document.createElement('div'); w.className = 'tbl-wrap'; w.style.maxHeight = big ? '70vh' : '330px';
     w.innerHTML = `<table><thead><tr><th>Rule</th><th>Kind</th><th class="num">Flags</th><th class="num">Confirmed</th><th class="num">Dismissed</th><th class="num">Fixed by a correction</th><th>Agreement</th></tr></thead><tbody>${rows.map(r =>
       `<tr class="clk" data-code="${esc(r.code)}"><td>${esc(plainCode(r.code))}</td><td><span class="chip c-${r.cat}">${KIND[r.cat]}</span></td><td class="num">${r.flags}</td><td class="num">${r.confirmed || ''}</td><td class="num">${r.dismissed || ''}</td><td class="num">${r.resolved || ''}</td>
       <td>${r.precision == null ? `<span class="hint">${r.resolved ? 'fixed by a correction, not judged' : 'not reviewed'}</span>` : `<span class="bar-p" style="width:${Math.max(4, 70 * r.precision)}px;background:${r.precision < 0.5 ? '#F06B23' : '#0F7FA8'}"></span><b>${Math.round(100 * r.precision)}%</b> <span class="hint">of ${r.reviewed}</span>`}</td></tr>`).join('')}</tbody></table>`;
     // a rule that only flags whole logs has no records to list: open its case instead
     $$('tr.clk', w).forEach(tr => tr.addEventListener('click', ev => { ev.stopPropagation(); const code = tr.dataset.code;
-      if (onRecords(code)) setFilter({code}); else { const f = D.doc_flags.find(x => x.code === code); if (f && f.case) { $('#focus').classList.remove('open'); openCase(f.case); } } }));
+      openFlagType(code); }));
     box.appendChild(w);
     const p = document.createElement('div'); p.className = 'hint'; p.style.margin = '8px 0 0';
     p.textContent = done ? `${done} flag decision${done > 1 ? 's' : ''} so far. Agreement = confirmed ÷ (confirmed + dismissed).` : 'No flag decisions yet: confirm or dismiss a flag in any record and its rule moves to the top.';
@@ -701,6 +700,15 @@ const CHARTS = {
   },
 };
 
+// a flag type on records filters the table; one that only marks whole pages or logs opens its case,
+// or else lists the records on those pages, so a click never ends at "0 of 155"
+function openFlagType(code) {
+  if (D.records.some(r => r.flags.some(f => f.code === code))) { setFilter({code}); return; }
+  const docs = D.doc_flags.filter(f => f.code === code), withCase = docs.find(f => f.case);
+  if (withCase) { $('#focus').classList.remove('open'); openCase(withCase.case); return; }
+  const ids = D.records.filter(r => docs.some(f => r.doc === f.rid || r.doc.startsWith(f.rid + '#') || r.id.startsWith(f.rid + ':'))).map(r => r.id);
+  setFilter({ids, label: `${capital(plainCode(code))} (records on those pages)`});
+}
 function drawAll() {
   $$('.panel[data-chart]').forEach(p => { const box = $('.chart', p); box.innerHTML = ''; CHARTS[p.dataset.chart](box, false); });
 }
@@ -786,7 +794,8 @@ function jump(sel) { const t = $(sel); if (!t) return; t.scrollIntoView({behavio
 
 /* ---------- drawer: case and record ---------- */
 function openDrawer(html, keep) { const y = $('#drawer').scrollTop; $('#drawer').classList.toggle('wide', RV.view?.type === 'log'); $('#dr-body').innerHTML = html; $('#drawer').classList.add('open'); $('#shade').classList.add('open'); $('#drawer').scrollTop = keep ? y : 0; }
-function closeDrawer() { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); if (typeof RV !== 'undefined') RV.view = null; }
+let autoPick = null;   // the timer that selects a value after a record opens
+function closeDrawer() { clearTimeout(autoPick); $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); if (typeof RV !== 'undefined') RV.view = null; }
 $('#drawer-x').addEventListener('click', closeDrawer); $('#shade').addEventListener('click', closeDrawer);
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); $('#focus').classList.remove('open'); } });
 
@@ -867,13 +876,15 @@ function openRecord(id, field, keep) {
   if (doc) { fit(); doc.addEventListener('click', () => doc.classList.contains('full') && current ? focusOn(current) : fit()); }
   $$('#dr-body tr.fv').forEach(tr => tr.addEventListener('click', () => {
     $$('#dr-body tr.fv').forEach(t => t.classList.remove('on')); tr.classList.add('on'); current = fv[tr.dataset.i]; focusOn(current);
+    if (!RV.view || RV.view.id !== id) return;   // the drawer was closed or another record opened meanwhile
     RV.view.field = current.f; renderTrace(id, current);
   }));
   // open on the field that most needs a person: unreadable first, then the lowest reading score
   const si0 = D.score_in[id], urgency = f => si0 && si0.unreadable.includes(f) ? -1 : (si0 && si0.per_field[f] != null ? si0.per_field[f] : 0.95);
   const needIdx = fv.map((v, i) => i).filter(i => fv[i].sel && need.has(fv[i].f) && !rv[fv[i].f]).sort((a, b) => urgency(fv[a].f) - urgency(fv[b].f));
   const start = field ? fv.findIndex(v => v.f === field && v.sel) : [needIdx.length ? needIdx[0] : -1, fv.findIndex(v => v.bb && v.sel)].find(i => i >= 0) ?? -1;
-  if (start >= 0) setTimeout(() => $$('#dr-body tr.fv')[start]?.click(), keep ? 0 : 260);
+  clearTimeout(autoPick);
+  if (start >= 0) autoPick = setTimeout(() => { if (RV.view && RV.view.id === id) $$('#dr-body tr.fv')[start]?.click(); }, keep ? 0 : 260);
 }
 
 /* ---------- records explorer with filters ---------- */
@@ -1022,7 +1033,7 @@ function reviewCard(id, v, d) {
     <div class="hint" style="margin:0">Pick the value the document shows. The original reading stays as evidence; your decision is added to the review log.</div>
     ${cands.map((c, i) => `<label class="cand"><input type="radio" name="rc" value="${i}"${sameVal(c.v, cur) ? ' checked' : ''}><div><b>${esc(c.v)}</b>${sameVal(c.v, v.val) ? ' <span class="hint">· what the pipeline used</span>' : ''} ${numeric ? chips(c.v) : ''}<div class="src">${c.src.map(esc).join(' · ')}</div></div></label>`).join('')}
     <label class="cand"><input type="radio" name="rc" value="other"${cands.some(c => sameVal(c.v, cur)) ? '' : ' checked'}><div><b>Other value</b> <input type="text" id="rc-other" placeholder="what the document shows" value="${cands.some(c => sameVal(c.v, cur)) ? '' : esc(cur)}" style="width:210px"><div class="src">typed by the reviewer</div></div></label>
-    <div class="rrow"><input type="text" id="rc-reason" placeholder="Reason, e.g. the image shows 2016-03-16 (required for a correction)" style="flex:1;min-width:250px"><input type="text" id="rc-name" placeholder="Your name" value="${esc(reviewer())}" style="width:150px"></div>
+    <div class="rrow"><input type="text" id="rc-reason" placeholder="Reason, e.g. what the image shows (required for a correction)" style="flex:1;min-width:250px"><input type="text" id="rc-name" placeholder="Your name" value="${esc(reviewer())}" style="width:150px"></div>
     <div class="prev" id="rc-prev"></div>
     <div class="rrow"><button class="bt pri" id="rc-save">Save decision</button>${d ? '<button class="bt warn" id="rc-undo">Undo my decision</button>' : ''}<span class="err" id="rc-err"></span></div></div>`;
 }
@@ -1065,7 +1076,7 @@ function renderTrace(id, v) {
   $('#rc-save').addEventListener('click', () => {
     const e = build(), err = $('#rc-err');
     if (!e) { err.textContent = 'Pick a value or type one.'; return; }
-    if (numeric && !isNum(e.new_value)) { err.textContent = 'This field takes a number, e.g. 680.'; return; }
+    if (numeric && !isNum(e.new_value)) { $('#rc-prev').innerHTML = ''; err.textContent = 'This field takes a number, e.g. 680.'; return; }
     if (e.action === 'correct_value' && !e.reason) { err.textContent = 'A reason is required for a correction.'; return; }
     // 6: confirming a value that fails one of its own checks needs a reason too
     const s0 = RV.R.rs[id] || {}, failsCheck = numeric && (s0.checks || []).filter(c => c.fields.includes(f))
@@ -1211,7 +1222,12 @@ function openLog(keep) {
   const cols = ['id', 'ts', 'reviewer', 'action', 'record_id', 'field', 'flag_id', 'code', 'old_value', 'new_value', 'source', 'reason', 'ref', 'run_id'];
   $('#lg-jsonl').onclick = () => download(`review_decisions_${D.meta.run_id}.jsonl`, RV.log.map(e => JSON.stringify(e)).join('\n') + '\n', 'application/x-ndjson');
   $('#lg-csv').onclick = () => download(`review_decisions_${D.meta.run_id}.csv`, [cols.join(','), ...RV.log.map(e => cols.map(k => `"${String(e[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv');
-  if ($('#lg-sync')) $('#lg-sync').onclick = () => rvSync();
+  if ($('#lg-sync')) $('#lg-sync').onclick = async () => {
+    await rvSync();
+    const wait = RV.log.filter(e => !RV.synced.has(e.id)).length;
+    toast(RV.online === false ? '<b>Could not reach S3.</b> Decisions stay in this browser and are sent when the connection is back.'
+      : wait ? `<b>${wait} decision${wait > 1 ? 's' : ''} still waiting to sync.</b>` : '<b>Everything is saved to S3.</b> The log matches what other reviewers see.');
+  };
   $('#lg-all').onchange = e => { RV.showAll = e.target.checked; openLog(true); };
   $('#lg-reset').onclick = () => {
     const reason = $('#lg-reason').value.trim();

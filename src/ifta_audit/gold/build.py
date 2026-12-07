@@ -6,6 +6,7 @@ from io import BytesIO
 import pandas as pd
 
 from ..silver.schema import TRANSACTIONS, TRIPS, conform
+from ..review_log import load as load_decisions
 from ..storage import Store
 from .aggregates import ifta_quarters, trends
 from .features import (add_daily_features, add_fuel_features, add_route_features, add_sequence_features,
@@ -110,8 +111,10 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
         print(f"gold: {len(sheet)} trip-sheet trips, too few for the statistical and ML checks; skipped")
         trips_df = trips_df.reindex(columns=[*trips_df.columns, *ML_COLUMNS])
 
+    decisions = load_decisions(store)
     flags_df = pd.DataFrame([asdict(f) for f in flags])
     flags_df.insert(0, "flag_id", flags_df.record_id + ":" + flags_df.code + ":" + flags_df.field.fillna(""))
+    flags_df["review_status"] = flags_df.flag_id.map(decisions.flag_status)
     txns_df = _numeric(conform(txns, TRANSACTIONS + GOLD_TXN_COLUMNS))
     txns_df["year"] = txns_df.txn_date.str[:4]
     for df in (trips_df, txns_df, flags_df, quarters):
@@ -134,13 +137,47 @@ def build_gold(store: Store, run_id: str) -> dict[str, int]:
     dollars = {"distance_log_2": round(float(credits), 2)}
     dollars.update({t: v for t, v in zip(trips_df.trip_id, trips_df.get("tax_impact_cad", pd.Series(dtype=float)))
                     if v == v and v > 0})
-    risk = record_risk(all_flags, confidence)
-    cases = build_cases(all_flags, trips_df, txns_df, dollars)
+    # a business flag a reviewer dismissed stays in the tables (with its review_status) but no longer scores
+    dismissed = decisions.dismissed()
+    for r in all_flags[all_flags.flag_id.isin(dismissed)].itertuples():   # its dollars go with it
+        if r.code in ("FUEL_CLAIMED_WITHOUT_RECEIPTS", "PROVINCE_SPLIT_IMPLAUSIBLE"):
+            dollars.pop(r.record_id, None)
+    risk = record_risk(all_flags[~all_flags.flag_id.isin(dismissed)], confidence)
+    cases = build_cases(all_flags, trips_df, txns_df, dollars, dismissed)
     priorities = audit_priorities(cases)
     for df in (risk, cases, priorities):
         df["run_id"] = run_id
     write(store, "record_risk", risk)
     write(store, "audit_cases", cases)
     write(store, "audit_priorities", priorities)
+    write(store, "review_decisions", review_table(decisions, run_id))
+    write(store, "rule_scorecard", rule_scorecard(all_flags, decisions, run_id))
     return {"trips": len(trips_df), "transactions": len(txns_df), "gold_flags": len(flags_df),
-            "quarters": len(quarters), "cases": len(cases)}
+            "quarters": len(quarters), "cases": len(cases), "review_decisions": len(decisions.log)}
+
+
+REVIEW_COLUMNS = ["id", "ts", "reviewer", "action", "record_id", "field", "flag_id", "code", "old_value", "new_value",
+                  "source", "reason", "ref", "run_id"]
+
+
+def review_table(decisions, run_id: str) -> pd.DataFrame:
+    """The review log as a table: every decision, and whether it is still in force."""
+    df = pd.DataFrame([{k: (None if d.get(k) is None else str(d.get(k))) for k in REVIEW_COLUMNS} for d in decisions.log],
+                      columns=REVIEW_COLUMNS)
+    df = df.rename(columns={"id": "decision_id", "run_id": "decided_on_run"})
+    df["in_force"] = ~df.decision_id.isin(decisions.undone) & ~df.action.isin(["undo", "reset"])
+    df["run_id"] = run_id
+    return df
+
+
+def rule_scorecard(flags: pd.DataFrame, decisions, run_id: str) -> pd.DataFrame:
+    """Per rule: how often a reviewer agreed. Agreement = confirmed / (confirmed + dismissed)."""
+    f = flags[["flag_id", "code", "category"]].copy()
+    f["status"] = f.flag_id.map(decisions.flag_status)
+    out = f.groupby(["code", "category"]).agg(
+        flags=("flag_id", "size"), confirmed=("status", lambda s: int((s == "confirmed").sum())),
+        dismissed=("status", lambda s: int((s == "dismissed").sum()))).reset_index()
+    reviewed = out.confirmed + out.dismissed
+    out["agreement"] = (out.confirmed / reviewed).where(reviewed > 0).round(3)
+    out["run_id"] = run_id
+    return out.sort_values(["flags", "code"], ascending=[False, True])

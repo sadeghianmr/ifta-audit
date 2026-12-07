@@ -77,7 +77,9 @@ def record_risk(flags: pd.DataFrame, confidence: dict[str, float]) -> pd.DataFra
     return pd.DataFrame(rows).sort_values("priority", ascending=False)
 
 
-def build_cases(flags: pd.DataFrame, trips: pd.DataFrame, txns: pd.DataFrame, dollars: dict[str, float]) -> pd.DataFrame:
+def build_cases(flags: pd.DataFrame, trips: pd.DataFrame, txns: pd.DataFrame, dollars: dict[str, float],
+                dismissed: set[str] = frozenset()) -> pd.DataFrame:
+    """Group records into cases with every flag; score them without the flags a reviewer dismissed."""
     g = _Groups()
     for r in trips.itertuples():
         g.find(r.trip_id)
@@ -106,7 +108,7 @@ def build_cases(flags: pd.DataFrame, trips: pd.DataFrame, txns: pd.DataFrame, do
     for node in list(g.parent):
         members[g.find(node)].add(node)
 
-    bus = flags[flags.category == "BUS"].copy()
+    bus = flags[(flags.category == "BUS") & ~flags.flag_id.isin(dismissed)].copy()
     bus["points"] = bus.severity.map(SEVERITY_POINTS)
     bus["case"] = bus.record_id.map(lambda x: g.find(x))
     rows = []

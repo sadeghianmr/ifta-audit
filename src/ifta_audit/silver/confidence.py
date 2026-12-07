@@ -77,12 +77,13 @@ def _band(score: float) -> str:
     return next(name for floor, name in BANDS if score >= floor)
 
 
-def _score(record: dict, key_fields, required, checks, field_conf, flags_here, missing_key) -> dict:
+def _score(record: dict, key_fields, required, checks, field_conf, flags_here, missing_key, reviewed=frozenset()) -> dict:
     codes = {f.code for f in flags_here}
     reasons = []
 
     # extraction
-    caps = {f.field: FIELD_CAP[f.code] for f in flags_here if f.code in FIELD_CAP and f.field}
+    # a field a reviewer has checked against the document counts as fully read, whatever its source
+    caps = {f.field: FIELD_CAP[f.code] for f in flags_here if f.code in FIELD_CAP and f.field and f.field not in reviewed}
     per_field = {}
     for name in key_fields:
         if name in field_conf:
@@ -165,7 +166,9 @@ TXN_CHECKS = [
 ]
 
 
-def score_records(trips: list[dict], txns: list[dict], fields: list[FieldValue], flags: list[Flag]) -> None:
+def score_records(trips: list[dict], txns: list[dict], fields: list[FieldValue], flags: list[Flag],
+                  reviewed: dict[str, set] | None = None) -> None:
+    reviewed = reviewed or {}
     conf = defaultdict(dict)
     for f in fields:
         if f.selected:
@@ -176,7 +179,8 @@ def score_records(trips: list[dict], txns: list[dict], fields: list[FieldValue],
 
     for t in trips:
         t.update(_score(t, TRIP_KEY_FIELDS + [k for k in t if k.startswith(("km_", "fuel_")) and _num(t[k])],
-                        TRIP_REQUIRED, TRIP_CHECKS, conf[t["trip_id"]], by_record[t["trip_id"]], TRIP_MISSING_KEY))
+                        TRIP_REQUIRED, TRIP_CHECKS, conf[t["trip_id"]], by_record[t["trip_id"]], TRIP_MISSING_KEY,
+                        reviewed.get(t["trip_id"], frozenset())))
     for t in txns:
         t.update(_score(t, TXN_KEY_FIELDS, TXN_REQUIRED, TXN_CHECKS, conf[t["transaction_id"]],
-                        by_record[t["transaction_id"]], TXN_MISSING_KEY))
+                        by_record[t["transaction_id"]], TXN_MISSING_KEY, reviewed.get(t["transaction_id"], frozenset())))

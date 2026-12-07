@@ -27,7 +27,8 @@ TRANSACTIONS = [
 ]
 FIELD_VALUES = ["record_id", "field", "raw_text", "value", "resolved_value", "resolution_rule", "confidence",
                 "doc_id", "location", "method", "selected"]
-DQ_FLAGS = ["flag_id", "record_id", "code", "category", "severity", "field", "reason", "evidence", "register_ref"]
+DQ_FLAGS = ["flag_id", "record_id", "code", "category", "severity", "field", "reason", "evidence", "register_ref",
+            "review_status"]   # confirmed or dismissed by a reviewer, else empty
 
 NUMERIC = {
     "page", "row", "line_no", "start_odometer", "end_odometer", "distance_km", "litres", "price_per_litre",

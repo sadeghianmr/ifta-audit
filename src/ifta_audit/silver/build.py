@@ -9,11 +9,12 @@ import pandas as pd
 from ..config import DATE_CONVENTIONS
 from ..extract import spreadsheet, textract
 from ..ingest import load_manifest
+from ..review_log import load as load_decisions
 from ..storage import Store
 from .checks import check_transactions, check_trips
 from .confidence import score_records
 from .receipts import parse_receipt
-from .review import apply_manual_review
+from .review import READ_FLAGS, apply_manual_review, apply_review_decisions
 from .schema import DQ_FLAGS, FIELD_VALUES, TRANSACTIONS, TRIPS, conform
 from .trip_sheet import mark_duplicate_pages, page_order_flag, parse_trip_sheet_page
 from .trip_spreadsheet import parse_trip_spreadsheet
@@ -51,6 +52,12 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
             fields += f
             flags += fl
 
+    decisions = load_decisions(store)
+    review_flags, reviewed = apply_review_decisions(decisions, trips, txns, fields)
+    # a value a reviewer has read is no longer unreadable or missing
+    flags = [f for f in flags if not (f.code in READ_FLAGS and f.field in reviewed.get(f.record_id, ()))]
+    flags += review_flags
+
     sheets = [t for t in trips if t["source_type"] == "scanned_form"]
     flags += mark_duplicate_pages(sheets)
     for source_doc in sorted({t["source_doc"] for t in sheets}):
@@ -58,13 +65,15 @@ def build_silver(store: Store, run_id: str) -> dict[str, int]:
     flags += apply_manual_review(trips)
     flags += check_trips(trips)
     flags += check_transactions(txns)
-    score_records(trips, txns, fields, flags)
+    flags = [f for f in flags if not (f.code in READ_FLAGS and f.field in reviewed.get(f.record_id, ()))]
+    score_records(trips, txns, fields, flags, reviewed)
 
     trips_df = conform(trips, TRIPS)
     txns_df = conform(txns, TRANSACTIONS)
     fields_df = conform([asdict(f) for f in fields], FIELD_VALUES)
     flags_df = pd.DataFrame([asdict(f) for f in flags], columns=[c for c in DQ_FLAGS if c != "flag_id"])
     flags_df.insert(0, "flag_id", flags_df["record_id"] + ":" + flags_df["code"] + ":" + flags_df["field"].fillna(""))
+    flags_df["review_status"] = flags_df["flag_id"].map(decisions.flag_status)
     flags_df = conform(flags_df, DQ_FLAGS)
     for df in (trips_df, txns_df, fields_df, flags_df):
         df["run_id"] = run_id

@@ -183,7 +183,7 @@ Resources:
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !GetAtt EvidenceBucket.Arn
-                Condition: { StringLike: { s3:prefix: [ "code/*", "reference/*", "bronze/*", "silver/*" ] } }
+                Condition: { StringLike: { s3:prefix: [ "code/*", "reference/*", "bronze/*", "silver/*", "review/*" ] } }
               - Effect: Allow
                 Action: s3:GetObject
                 Resource:
@@ -191,6 +191,7 @@ Resources:
                   - !Sub ${EvidenceBucket.Arn}/reference/*
                   - !Sub ${EvidenceBucket.Arn}/bronze/*
                   - !Sub ${EvidenceBucket.Arn}/silver/*
+                  - !Sub ${EvidenceBucket.Arn}/review/*      # reviewer decisions, applied on each run
               - Effect: Allow
                 Action: s3:PutObject
                 Resource: !Sub ${EvidenceBucket.Arn}/silver/*
@@ -218,7 +219,7 @@ Resources:
               - Effect: Allow
                 Action: s3:ListBucket
                 Resource: !GetAtt EvidenceBucket.Arn
-                Condition: { StringLike: { s3:prefix: [ "code/*", "reference/*", "silver/*", "gold/*" ] } }
+                Condition: { StringLike: { s3:prefix: [ "code/*", "reference/*", "silver/*", "gold/*", "review/*" ] } }
               - Effect: Allow
                 Action: s3:GetObject
                 Resource:
@@ -226,6 +227,7 @@ Resources:
                   - !Sub ${EvidenceBucket.Arn}/reference/*
                   - !Sub ${EvidenceBucket.Arn}/silver/*
                   - !Sub ${EvidenceBucket.Arn}/gold/*
+                  - !Sub ${EvidenceBucket.Arn}/review/*
               - Effect: Allow
                 Action: s3:PutObject
                 Resource: !Sub ${EvidenceBucket.Arn}/gold/*
@@ -289,9 +291,18 @@ Resources:
                 Effect: Allow
                 Action: s3:GetObject
                 Resource: !Sub ${EvidenceBucket.Arn}/dashboard/*
-              - Sid: DecryptTheDashboard
+              - Sid: AppendReviewDecisions        # write-once files; no delete, no overwrite (If-None-Match)
                 Effect: Allow
-                Action: kms:Decrypt
+                Action: [ s3:PutObject, s3:GetObject ]
+                Resource: !Sub ${EvidenceBucket.Arn}/review/decisions/*
+              - Sid: ListReviewDecisions
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt EvidenceBucket.Arn
+                Condition: { StringLike: { s3:prefix: [ "review/decisions/*" ] } }
+              - Sid: UseTheEvidenceKey
+                Effect: Allow
+                Action: [ kms:Decrypt, kms:GenerateDataKey ]
                 Resource: !GetAtt EvidenceKey.Arn
       Tags:
         - { Key: project, Value: ifta-audit }
@@ -341,7 +352,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       FunctionName: ifta-audit-reviewer-link
-      Description: Opens the dashboard and hands out one-hour read-only console sessions
+      Description: Opens the dashboard, records reviewer decisions and hands out one-hour read-only console sessions
       CodeUri: aws/reviewer_link/
       Handler: app.handler
       Role: !GetAtt ReviewerLinkRole.Arn

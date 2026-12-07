@@ -1,4 +1,5 @@
-"""Reviewer link: opens the audit dashboard and hands out one-hour, read-only AWS console sessions.
+"""Reviewer link: opens the audit dashboard, records reviewer decisions and hands out one-hour,
+read-only AWS console sessions.
 
 The link first shows a start page: a notice that console sessions last one hour, a card that opens
 the dashboard (read from the evidence bucket, dashboard/dashboard.html) and the console links. The
@@ -8,7 +9,13 @@ Accounts on the new AWS sign-up experience can't give IAM users a console passwo
 so this follows AWS's "custom identity broker" pattern instead: assume a read-only
 role, swap the temporary credentials for a sign-in token at the federation endpoint,
 and redirect the browser to the console. Reviewers need no AWS account of their own.
+
+Review decisions (go=review): the dashboard posts each decision (confirm or dismiss a flag, confirm or
+correct a value, undo) here. Each one is written once to s3://<bucket>/review/decisions/, one JSON
+file per decision, never overwritten or deleted, with the time it arrived and the caller's IP. The
+pipeline applies them on its next run; GET returns them so every reviewer sees the same log.
 """
+import base64
 import hmac
 import html
 import json
@@ -16,10 +23,11 @@ import os
 import re
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import ClientError, ParamValidationError
 
 ROLE_ARN = os.environ["REVIEWER_ROLE_ARN"]
 LINK_KEY = os.environ["REVIEWER_LINK_KEY"]
@@ -29,6 +37,12 @@ FEDERATION = "https://signin.aws.amazon.com/federation"
 DASHBOARD_KEY = os.environ.get("DASHBOARD_KEY", "dashboard/dashboard.html")
 REPO_URL = os.environ.get("REPO_URL", "https://github.com/sadeghianmr/ifta-audit")
 CONSOLE_BUTTON = "<!--AWS_CONSOLE_BUTTON-->"   # placeholder in the dashboard's header
+REVIEW_API = "<!--REVIEW_API-->"               # placeholder in the dashboard's <head>
+REVIEW_PREFIX = "review/decisions/"
+REVIEW_ACTIONS = {"confirm_flag", "dismiss_flag", "correct_value", "confirm_value", "undo", "reset"}
+REVIEW_FIELDS = ["id", "ts", "reviewer", "action", "record_id", "field", "flag_id", "code", "old_value", "new_value",
+                 "source", "reason", "ref", "run_id"]
+MAX_DECISIONS = 5000
 DOCS_PREFIX = "dashboard/docs/"                  # uploaded by scripts/publish.sh
 
 # The submission's documents, grouped for reviewers: (category, [(id, title, note, file)])
@@ -75,6 +89,8 @@ def handler(event, _context):
         return _html(403, _doc("Link not valid", "", "<main><h2>This link is not valid.</h2></main>"))
 
     go = params.get("go", "")
+    if go == "review":
+        return _review(event)
     if go == "dashboard":
         return _dashboard(key)
     if go == "doc" and params.get("id") in DOC_FILES:
@@ -131,7 +147,81 @@ def _dashboard(key):
         return _html(200, _console_page(key, note="The dashboard has not been uploaded yet."))
     k = html.escape(key)
     button = f'<a class="btn" href="?key={k}">AWS console and documents</a>'
-    return _html(200, body.replace(CONSOLE_BUTTON, button, 1))
+    api = f"<script>window.REVIEW_API = {json.dumps('?key=' + key + '&go=review')};</script>"
+    return _html(200, body.replace(CONSOLE_BUTTON, button, 1).replace(REVIEW_API, api, 1))
+
+
+def _review(event):
+    method = event.get("requestContext", {}).get("http", {}).get("method", "GET")
+    s3 = boto3.client("s3")
+    if method == "GET":
+        keys = []
+        for page in s3.get_paginator("list_objects_v2").paginate(Bucket=BUCKET, Prefix=REVIEW_PREFIX):
+            keys += [o["Key"] for o in page.get("Contents", []) if o["Key"].endswith(".json")]
+        decisions = [json.loads(s3.get_object(Bucket=BUCKET, Key=k)["Body"].read()) for k in sorted(keys)[-MAX_DECISIONS:]]
+        return _json(200, {"decisions": decisions})
+    if method != "POST":
+        return _json(405, {"error": "use GET or POST"})
+
+    body = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        body = base64.b64decode(body).decode("utf-8")
+    if len(body) > 20_000:
+        return _json(413, {"error": "decision too large"})
+    try:
+        d = json.loads(body)
+    except ValueError:
+        return _json(400, {"error": "not JSON"})
+    problem = _check_decision(d)
+    if problem:
+        return _json(400, {"error": problem})
+
+    clean = {k: d.get(k) for k in REVIEW_FIELDS if d.get(k) is not None}
+    now = datetime.now(timezone.utc)
+    clean["received_at"] = now.isoformat(timespec="seconds")
+    clean["source_ip"] = event.get("requestContext", {}).get("http", {}).get("sourceIp", "unknown")
+    run = re.sub(r"[^\w-]", "", str(d.get("run_id") or "unknown"))[:40]
+    key = f"{REVIEW_PREFIX}run={run}/{now:%Y%m%dT%H%M%S}_{d['id']}.json"
+    data = json.dumps(clean, ensure_ascii=False).encode("utf-8")
+    try:   # write once: S3 refuses to replace an object that already exists
+        s3.put_object(Bucket=BUCKET, Key=key, Body=data, ContentType="application/json", IfNoneMatch="*")
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") not in ("PreconditionFailed", "ConditionalRequestConflict"):
+            raise
+    except ParamValidationError:   # an older boto3 without conditional writes: the key is unique per decision anyway
+        s3.put_object(Bucket=BUCKET, Key=key, Body=data, ContentType="application/json")
+    return _json(201, {"ok": True, "key": key})
+
+
+def _check_decision(d):
+    if not isinstance(d, dict):
+        return "a decision is a JSON object"
+    if d.get("action") not in REVIEW_ACTIONS:
+        return "unknown action"
+    if not re.fullmatch(r"[\w-]{8,64}", str(d.get("id") or "")):
+        return "missing or bad id"
+    try:
+        datetime.fromisoformat(str(d.get("ts")).replace("Z", "+00:00"))
+    except ValueError:
+        return "missing or bad ts"
+    if not str(d.get("reviewer") or "").strip():
+        return "who decided is required"
+    if d["action"] in ("dismiss_flag", "correct_value", "reset") and not str(d.get("reason") or "").strip():
+        return "a reason is required"
+    if d["action"] in ("confirm_flag", "dismiss_flag") and not d.get("flag_id"):
+        return "flag_id is required"
+    if d["action"] in ("correct_value", "confirm_value") and not (d.get("record_id") and d.get("field")):
+        return "record_id and field are required"
+    if d["action"] == "undo" and not d.get("ref"):
+        return "ref is required"
+    if any(len(str(d.get(k) or "")) > 2000 for k in REVIEW_FIELDS):
+        return "a value is too long"
+    return None
+
+
+def _json(status, obj):
+    return {"statusCode": status, "headers": {"Content-Type": "application/json", "Cache-Control": "no-store"},
+            "body": json.dumps(obj)}
 
 
 def _console_page(key, note=""):

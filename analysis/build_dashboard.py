@@ -22,8 +22,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
 sys.path.insert(0, str(ROOT / "src"))
 from ifta_scenarios import scenarios  # noqa: E402
+from review_model import build_review_model, source_file  # noqa: E402
+from ifta_audit.review_log import load as load_decisions  # noqa: E402
+from ifta_audit.storage import LocalStore  # noqa: E402
 
 TEMPLATE = ROOT / "analysis" / "dashboard_template.html"
+REVIEW_JS = ROOT / "analysis" / "review_engine.js"
 SOURCE = {"distance_log_1": "Log 1", "distance_log_2": "Log 2", "fuel_invoices": "Receipts"}
 MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 
@@ -143,8 +147,9 @@ def find_image(data: Path, doc_id: str) -> Path | None:
 
 def build(data: Path) -> dict:
     trips, txns = read(data, "gold/trips"), read(data, "gold/transactions")
-    s_trips = read(data, "silver/trips")
-    flags = pd.concat([read(data, "silver/dq_flags"), read(data, "gold/risk_flags")], ignore_index=True)
+    s_trips, s_txns = read(data, "silver/trips"), read(data, "silver/transactions")
+    dq_flags = read(data, "silver/dq_flags")
+    flags = pd.concat([dq_flags, read(data, "gold/risk_flags")], ignore_index=True)
     values, risk = read(data, "silver/field_values"), read(data, "gold/record_risk")
     cases, prio = read(data, "gold/audit_cases").sort_values("rank"), read(data, "gold/audit_priorities").sort_values("priority")
     quarters, trends, clusters = read(data, "gold/ifta_quarters"), read(data, "gold/trends"), read(data, "gold/trip_clusters")
@@ -158,8 +163,8 @@ def build(data: Path) -> dict:
             case_of.setdefault(rid, []).append(c.case_id)
 
     def rec_flags(rid):
-        return [{"code": f.code, "cat": f.category, "sev": f.severity, "reason": f.reason}
-                for f in flags[flags.record_id == rid].itertuples()]
+        return [{"id": f.flag_id, "code": f.code, "cat": f.category, "sev": f.severity, "reason": f.reason,
+                 "field": text(f.field)} for f in flags[flags.record_id == rid].itertuples()]
 
     records = []
     for t in trips.itertuples():
@@ -168,7 +173,7 @@ def build(data: Path) -> dict:
             "id": t.trip_id, "kind": "trip", "doc": t.doc_id, "source": SOURCE.get(t.doc_id.split("#")[0], t.doc_id),
             "short": short_id(t.trip_id), "date": text(t.trip_date),
             "what": f"{place(t.origin, t.origin_province)} → {place(t.destination, t.destination_province)}",
-            "km": num(t.distance_km), "confidence": num(t.confidence), "band": t.confidence_band,
+            "km": num(t.distance_km), "file": source_file(t.doc_id), "confidence": num(t.confidence), "band": t.confidence_band,
             "reasons": text(t.confidence_reasons), "risk": num(risk_by.risk_points.get(t.trip_id)),
             "flags": fl, "cats": sorted({f["cat"] for f in fl}), "cases": case_of.get(t.trip_id, []),
             "links": [x for x in str(t.matched_txn_ids or "").replace(",", ";").split(";") if x.strip()],
@@ -180,7 +185,7 @@ def build(data: Path) -> dict:
         records.append({
             "id": t.transaction_id, "kind": "txn", "doc": t.doc_id, "source": "Receipts",
             "short": short_id(t.transaction_id), "date": text(t.txn_date), "what": what or "Fuel purchase",
-            "litres": num(t.litres), "confidence": num(t.confidence), "band": t.confidence_band,
+            "litres": num(t.litres), "file": source_file(t.doc_id), "confidence": num(t.confidence), "band": t.confidence_band,
             "reasons": text(t.confidence_reasons), "risk": num(risk_by.risk_points.get(t.transaction_id)),
             "flags": fl, "cats": sorted({f["cat"] for f in fl}), "cases": case_of.get(t.transaction_id, []),
             "links": [x for x in [text(t.matched_trip_id)] if x],
@@ -197,7 +202,8 @@ def build(data: Path) -> dict:
         vals.setdefault(v.record_id, []).append({
             "f": v.field, "raw": text(v.raw_text), "val": re.sub(r"^(-?\d+)\.0$", r"\1", text(v.resolved_value) or text(v.value) or ""),
             "conf": num(v.confidence), "loc": shown if shown != "text" else "found in the text",
-            "bb": bb[0] if bb else "", "sel": bool(v.selected)})
+            "bb": bb[0] if bb else "", "sel": bool(v.selected),
+            "parsed": text(v.value), "rule": text(v.resolution_rule), "method": text(v.method)})
 
     images = {}
     for doc in sorted({r["doc"] for r in records}):
@@ -238,7 +244,10 @@ def build(data: Path) -> dict:
 
     located = int((values.location.astype(str).str.contains("bbox=") | values.location.astype(str).str.contains("!")).sum())
     run_id = str(trips.run_id.iloc[0])
+    decisions = load_decisions(LocalStore(data))      # the log the pipeline applied on this run
+    review = build_review_model(trips, txns, s_trips, s_txns, values, dq_flags, flags, cases, quarters, decisions)
     return {
+        **review, "review_log": decisions.log,
         "meta": {"run_id": run_id, "package": "3 files · 24 documents · 21 OCR pages"},
         "kpis": {"unsupported": total["credits_disallowed"] - total["as_logged"], "cases": len(cases),
                  "records": len(records), "trips": len(trips), "txns": len(txns),
@@ -258,10 +267,15 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--data", type=Path, default=ROOT / "data")
     ap.add_argument("--out", type=Path, default=ROOT / "docs" / "dashboard.html")
+    ap.add_argument("--json", type=Path, help="also write the embedded data as JSON (used by the engine tests)")
     args = ap.parse_args()
     payload = json.dumps(build(args.data), default=lambda o: None if pd.isna(o) else str(o), allow_nan=False,
                          separators=(",", ":")).replace("</", "<\\/")
-    html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/", payload)
+    if args.json:
+        args.json.write_text(payload.replace("<\\/", "</"), encoding="utf-8")
+    html = (TEMPLATE.read_text(encoding="utf-8")
+            .replace("/*__REVIEW_ENGINE__*/", REVIEW_JS.read_text(encoding="utf-8"))
+            .replace("/*__DATA__*/", payload))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(html, encoding="utf-8")
     print(f"wrote {args.out} ({len(html) / 1e6:.1f} MB)")

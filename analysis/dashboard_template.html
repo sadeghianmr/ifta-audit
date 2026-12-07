@@ -257,12 +257,60 @@ footer { margin: 24px 18px 0; padding: 14px 0 40px; color: var(--muted); font-si
 #tour-pop::before { content: ""; position: absolute; width: 16px; height: 16px; background: #fff; transform: rotate(45deg); top: var(--ay, 30px); display: none; }
 #tour-pop[data-side=left]::before { display: block; left: -8px; }
 #tour-pop[data-side=right]::before { display: block; right: -8px; }
+
+/* review layer: decisions, trace, summary, scorecard */
+.btn .pst { font-size: 13px; opacity: .85; margin-left: 4px; }
+.btn.rv { border-color: #FFD9A8; }
+.trace { list-style: none; margin: 10px 0 0 6px; padding: 0 0 0 16px; border-left: 3px solid var(--line); }
+.trace li { position: relative; padding: 2px 0 8px 8px; font-size: 15px; }
+.trace li::before { content: ""; position: absolute; left: -24px; top: 6px; width: 13px; height: 13px; border-radius: 50%; background: var(--teal); border: 2px solid #fff; }
+.trace li.warn::before { background: var(--orange); } .trace li.rev::before { background: var(--violet); }
+.trace li b.k { display: inline-block; min-width: 128px; color: var(--teal-d); }
+.trace-h { margin: 14px 0 0; font-size: 16px; color: var(--teal-d); }
+.rcard { border: 2px solid var(--amber); background: #FFFBF3; border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+.rcard h5 { margin: 0 0 2px; font: 700 17px var(--body); }
+.cand { display: flex; gap: 8px; align-items: flex-start; padding: 6px 10px; border: 1.5px solid var(--line); border-radius: 10px; margin: 6px 0; background: #fff; cursor: pointer; }
+.cand:has(input:checked) { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(15,127,168,.2); }
+.cand input[type=radio] { margin-top: 4px; }
+.cand .src { color: var(--muted); font-size: 14px; }
+.ck { font-size: 13px; padding: 0 7px; border-radius: 8px; margin-left: 4px; white-space: nowrap; font-weight: 700; }
+.ck.ok { background: #DFF3E4; color: #1E6B35; } .ck.no { background: #FDE5D7; color: #A8430D; }
+.rcard input[type=text], .fform input[type=text], .logbar input[type=text] { font: inherit; font-size: 15px; border: 1.5px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+.rrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.bt { border-radius: 16px; padding: 3px 12px; border: 1.5px solid var(--teal-d); background: #fff; color: var(--teal-d); font-weight: 700; font-size: 14px; }
+.bt.pri { background: var(--teal-d); color: #fff; } .bt.warn { border-color: #A8430D; color: #A8430D; }
+.bt:disabled { opacity: .5; cursor: default; }
+.prev { margin-top: 8px; font-size: 14.5px; background: var(--tint2); border-radius: 8px; padding: 6px 10px; }
+.prev:empty { display: none; }
+.err { color: #A8430D; font-weight: 700; font-size: 14px; }
+.st { font-size: 13px; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-left: 6px; white-space: nowrap; }
+.st-confirmed { background: #DFF3E4; color: #1E6B35; } .st-dismissed { background: #ECEFF1; color: #55636A; }
+.st-resolved { background: #E3F1F5; color: var(--teal-d); } .st-recheck { background: var(--amber-t); color: #8A5A00; }
+.st-corrected { background: #E8E3FB; color: #4A33A8; } .st-need { background: var(--amber-t); color: #8A5A00; }
+.flag.dismissed, .flag.resolved { opacity: .62; }
+.fact { margin-top: 5px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.money { color: #A8430D; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+tr.fv.need { background: #FFF8EC; }
+.was { color: var(--muted); font-size: 13.5px; }
+#toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); z-index: 90; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.3); opacity: 0; transition: opacity .25s, transform .25s; max-width: min(680px, 92vw); font-size: 15px; pointer-events: none; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+.summary { background: var(--tint2); border-radius: 12px; padding: 10px 14px; }
+.summary p { margin: 0 0 7px; }
+.cite { display: inline-flex; align-items: center; justify-content: center; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--teal-d);
+  color: #fff; font: 600 12px/1 var(--num); vertical-align: 2px; margin-left: 3px; cursor: pointer; text-decoration: none; }
+.srcs { font-size: 14px; color: var(--muted); margin: 8px 0 0; padding-left: 22px; }
+.srcs a { color: var(--teal-d); }
+.banner { background: #DFF3E4; border: 1.5px solid #B5DEC0; border-radius: 10px; padding: 6px 12px; margin: 8px 0; }
+.banner.moved { background: var(--amber-t); border-color: #F5D9A8; }
+.bar-p { display: inline-block; height: 10px; border-radius: 5px; background: var(--teal); vertical-align: 0; margin-right: 6px; }
 </style>
+<!--REVIEW_API-->
 </head>
 <body>
 <header class="top"><div class="top-inner">
   <div class="brand"><h1>IFTA audit briefing</h1><div class="sub" id="sub"></div></div>
-  <div class="actions"><button class="btn pri" id="tour-btn">▶ Take the tour</button><a class="btn" href="#detail">More detail ↓</a><a class="btn" href="#records">All 155 records ↓</a><a class="btn" href="https://github.com/sadeghianmr/ifta-audit" target="_blank" rel="noopener">GitHub ↗</a><!--AWS_CONSOLE_BUTTON--></div>
+  <div class="actions"><button class="btn pri" id="tour-btn">▶ Take the tour</button><button class="btn rv" id="rv-pill" title="Every reviewer decision, with who, when and why">✎ Review log</button><a class="btn" href="#detail">More detail ↓</a><a class="btn" href="#records">All 155 records ↓</a><a class="btn" href="https://github.com/sadeghianmr/ifta-audit" target="_blank" rel="noopener">GitHub ↗</a><!--AWS_CONSOLE_BUTTON--></div>
 </div></header>
 
 <main>
@@ -314,7 +362,8 @@ footer { margin: 24px 18px 0; padding: 14px 0 40px; color: var(--muted); font-si
     <div class="panel" data-chart="share" tabindex="0"><h3>BC share of km vs BC share of fuel</h3><div class="hint">Log 2, January to June 2022. The gap between the lines is BC tax the carrier owes.</div><div class="chart"></div><div class="src">Source: <code>gold.trends</code></div></div>
     <div class="panel" data-chart="economy" tabindex="0"><h3>Fuel use by month</h3><div class="hint">Litres per 100 km against the normal range for a B-train truck (57.6 ± 5, Natural Resources Canada)</div><div class="chart"></div><div class="src">Source: <code>gold.trends</code></div></div>
     <div class="panel" data-chart="codes" id="p-codes" tabindex="0"><h3>Flags by type</h3><div class="hint">223 flags: 88 reading, 68 business, 67 context, with the duplicate page left out. Click a bar to filter the records.</div><div class="chart"></div><div class="src">Source: <code>silver.dq_flags</code>, <code>gold.risk_flags</code></div></div>
-    <div class="panel" data-chart="review" tabindex="0"><h3>The 22 records that need a person</h3><div class="hint">Medium and Low confidence, lowest first. Click a row to see why.</div><div class="chart"></div><div class="src">Source: <code>gold.record_risk</code></div></div>
+    <div class="panel" data-chart="review" tabindex="0"><h3>The records that need a person</h3><div class="hint">Medium and Low confidence, lowest first. Click a row to see why and review it.</div><div class="chart"></div><div class="src">Source: <code>gold.record_risk</code></div></div>
+    <div class="panel" data-chart="scorecard" id="p-score" tabindex="0" style="grid-column:1 / -1"><h3>Rule scorecard: did reviewers agree?</h3><div class="hint">Per rule: flags confirmed or dismissed by a person. Low agreement means the rule needs retuning. With few reviews, read it as a signal, not a result.</div><div class="chart"></div><div class="src">Source: the review log</div></div>
   </div>
   <div class="panel" data-chart="scatter" tabindex="0" style="margin-top:14px"><h3>117 Log 2 trips: distance vs BC share</h3><div class="hint">Colour: route group (k-means). Ringed: flagged by 2 of 3 anomaly models, all already caught by the rules. Click a trip to trace it.</div><div class="chart"></div><div class="src">Source: <code>gold.trips</code>, <code>gold.trip_clusters</code></div></div>
 </section>
@@ -331,7 +380,7 @@ footer { margin: 24px 18px 0; padding: 14px 0 40px; color: var(--muted); font-si
       <span class="count" id="f-count"></span>
     </div>
     <div class="tbl-wrap"><table id="rec-tbl"><thead><tr>
-      <th>Record</th><th>Source</th><th>Date</th><th>What</th><th class="num">Km or litres</th><th>Confidence</th><th class="num">Risk</th><th>Flags</th>
+      <th>Record</th><th>Source</th><th>Date</th><th>What</th><th class="num">Km or litres</th><th>Confidence</th><th class="num">Risk</th><th class="num">Tax at stake</th><th>Flags</th>
     </tr></thead><tbody></tbody></table></div>
   </div>
 </section>
@@ -346,7 +395,7 @@ footer { margin: 24px 18px 0; padding: 14px 0 40px; color: var(--muted); font-si
   <h2 id="w-title">IFTA audit briefing</h2>
   <p>This page reviews one carrier's International Fuel Tax Agreement (IFTA) records: 14 fuel receipts and two trip logs. It answers three questions:</p>
   <ol><li>What should be audited first?</li><li>How much tax is at stake?</li><li>Can the data be trusted?</li></ol>
-  <p>Every record traces to its scanned page or spreadsheet cell.</p>
+  <p>Every record traces to its scanned page or spreadsheet cell, and a reviewer can confirm, dismiss or correct any finding; the page recalculates at once.</p>
   <div class="wbtns"><button class="go" id="w-tour">▶ Take the tour (2 minutes)</button><button class="own" id="w-own">Explore on my own</button></div>
   <p class="hint" style="margin:12px 0 0">You can start the tour any time from the top bar.</p>
 </div></div>
@@ -354,9 +403,14 @@ footer { margin: 24px 18px 0; padding: 14px 0 40px; color: var(--muted); font-si
 <div id="tour-pop" role="dialog" aria-live="polite"><div class="step"></div><h3></h3><p></p><div class="dots"></div>
   <div class="row"><button class="skip" id="t-skip">End tour</button><button class="b" id="t-back">Back</button><button class="b n" id="t-next">Continue</button></div></div>
 
+<div id="toast" role="status" aria-live="polite"></div>
 <script id="data" type="application/json">/*__DATA__*/</script>
+<script>/*__REVIEW_ENGINE__*/</script>
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
+D.cases_base = D.cases.map(c => ({...c}));
+D.kpis_base = {...D.kpis};
+D.records.forEach(r => { r.base = {confidence: r.confidence, band: r.band, risk: r.risk}; });
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt$ = v => (v < 0 ? '−$' : '$') + Math.abs(Math.round(v)).toLocaleString('en-CA');
@@ -369,12 +423,13 @@ const MECH = {'Distance shifted between provinces, fuel claimed without support'
 const CAT = {EXT: ['#0F7FA8', 'Reading (EXT)'], BUS: ['#F06B23', 'Business (BUS)'], CTX: ['#6A4CE2', 'Context (CTX)']};
 const BAND = {High: '#0F7FA8', Medium: '#7FC6D6', Low: '#F2A541'};
 const REC = Object.fromEntries(D.records.map(r => [r.id, r]));
-const PRIO = Object.fromEntries(D.priorities.map((p, i) => [p.case_id, i + 1]));
+let PRIO = Object.fromEntries(D.priorities.map((p, i) => [p.case_id, i + 1]));
 const KIND = {EXT: 'reading', BUS: 'business', CTX: 'context'};
 const FIELD = {km_bc: 'km in BC', km_ab: 'km in AB', distance_km: 'total km', start_odometer: 'start odometer', end_odometer: 'end odometer',
   fuel_bc: 'fuel bought in BC (L)', fuel_ab: 'fuel bought in AB (L)', trip_date: 'trip date', origin: 'origin', destination: 'destination',
   transaction_date: 'date', vendor: 'vendor', litres: 'litres', price_per_litre: 'price per litre', total: 'total', fuel_type: 'fuel type',
-  postal_code: 'postal code', payment_method: 'payment type', city: 'city', province: 'province', invoice_number: 'receipt number', time: 'time'};
+  postal_code: 'postal code', payment_method: 'payment type', city: 'city', province: 'province', invoice_number: 'receipt number', time: 'time',
+  txn_date: 'date', txn_time: 'time', vendor_name: 'vendor name', vendor_address: 'vendor address', fuel_product: 'fuel product', receipt_number: 'receipt number'};
 const plainField = f => FIELD[f] || String(f).replaceAll('_', ' ');
 const plainCode = c => String(c).replace(/_/g, ' ').toLowerCase().replace(/ x(\d+)$/, ' ×$1');
 const caseName = c => PRIO[c.case_id] ? (D.notes[c.case_id]?.title || c.label) : c.label;
@@ -401,7 +456,7 @@ function roundedUp(parent, x, y, w, h, r, fill, cls) {
 /* ---------- charts: each takes (container, big) ---------- */
 const CHARTS = {
   ranking(box, big) {
-    const cmp = !big && box.closest('.onepager'), rows = D.cases, W = box.clientWidth || 600, rh = big ? 34 : cmp ? 17 : 24, L = big ? 250 : 175, R = 50, H = rows.length * rh + 26;
+    const cmp = !big && box.closest('.onepager'), rows = D.cases.filter(c => !c.cleared), W = box.clientWidth || 600, rh = big ? 34 : cmp ? 17 : 24, L = big ? 250 : 175, R = 50, H = rows.length * rh + 26;
     const s = svg(W, H), max = Math.max(...rows.map(r => r.score)) * 1.05, sc = v => (W - L - R) * v / max;
     const g = el('g', {class: 'ax'}, s);
     ticks(max, 4).forEach(t => { el('line', {x1: L + sc(t), x2: L + sc(t), y1: 0, y2: H - 22}, g); txt(g, L + sc(t), H - 6, t, {'text-anchor': 'middle'}); });
@@ -409,7 +464,11 @@ const CHARTS = {
       const y = i * rh + 3, h = rh - 6, [col] = MECH[r.mechanism] || ['#7A8A93'];
       txt(s, L - 8, y + h / 2 + 5, (r.priority ? '★ ' : '') + caseName(r), {'text-anchor': 'end', 'font-size': big ? 15 : 13.5, 'font-weight': r.priority ? 700 : 400});
       const b = rounded(s, L, y, Math.max(sc(r.score), 2), h, 4, col, 'mark clk');
-      txt(s, L + sc(r.score) + 6, y + h / 2 + 5, fmtN(r.score, 0), {'font-size': 13.5, fill: '#55636A'});
+      const sv = txt(s, L + sc(r.score) + 6, y + h / 2 + 5, fmtN(r.score, 0), {'font-size': 13.5, fill: '#55636A'});
+      if (r.base_rank && r.base_rank !== r.rank) {   // moved since the pipeline run, because of review decisions
+        const up = r.base_rank > r.rank, mv = el('tspan', {fill: up ? '#1E6B35' : '#A8430D', 'font-weight': 700}, sv);
+        mv.textContent = ` ${up ? '▲' : '▼'}${Math.abs(r.base_rank - r.rank)}`;
+      }
       hover(b, `<b>${esc(caseName(r))}</b><br>${esc(MECH[r.mechanism]?.[1] || r.mechanism)}<br>${caseTag(r)} · score ${fmtN(r.score, 1)} · ${r.records.filter(x => REC[x]).length} records${D.notes[r.case_id]?.stake ? '<br>' + esc(D.notes[r.case_id].stake) : ''}<br>Click to open the case`);
       b.addEventListener('click', () => openCase(r.case_id));
     });
@@ -615,6 +674,18 @@ const CHARTS = {
     lg.innerHTML = order.map(l => `<span><i style="background:${colOf(l)}"></i>${esc(l)} (${D.clusters.find(c => c.label === l).trips})</span>`).join('') + '<span>◯ flagged by 2 of 3 models (all already caught by rules)</span>';
     box.appendChild(lg);
   },
+  scorecard(box, big) {
+    const all = RV.R ? RV.R.scorecard : [], rows = all.slice(0, big ? all.length : 10), done = all.reduce((a, r) => a + r.reviewed, 0);
+    const w = document.createElement('div'); w.className = 'tbl-wrap'; w.style.maxHeight = big ? '70vh' : '330px';
+    w.innerHTML = `<table><thead><tr><th>Rule</th><th>Kind</th><th class="num">Flags</th><th class="num">Confirmed</th><th class="num">Dismissed</th><th class="num">Fixed by a correction</th><th>Agreement</th></tr></thead><tbody>${rows.map(r =>
+      `<tr class="clk" data-code="${esc(r.code)}"><td>${esc(plainCode(r.code))}</td><td><span class="chip c-${r.cat}">${KIND[r.cat]}</span></td><td class="num">${r.flags}</td><td class="num">${r.confirmed || ''}</td><td class="num">${r.dismissed || ''}</td><td class="num">${r.resolved || ''}</td>
+      <td>${r.precision == null ? '<span class="hint">not reviewed</span>' : `<span class="bar-p" style="width:${Math.max(4, 70 * r.precision)}px;background:${r.precision < 0.5 ? '#F06B23' : '#0F7FA8'}"></span><b>${Math.round(100 * r.precision)}%</b> <span class="hint">of ${r.reviewed}</span>`}</td></tr>`).join('')}</tbody></table>`;
+    $$('tr.clk', w).forEach(tr => tr.addEventListener('click', ev => { ev.stopPropagation(); setFilter({code: tr.dataset.code}); }));
+    box.appendChild(w);
+    const p = document.createElement('div'); p.className = 'hint'; p.style.margin = '8px 0 0';
+    p.textContent = done ? `${done} flag decisions so far. Agreement = confirmed ÷ (confirmed + dismissed).` : 'No flag decisions yet: confirm or dismiss a flag in any record and its rule moves to the top.';
+    box.appendChild(p);
+  },
 };
 
 function drawAll() {
@@ -648,27 +719,32 @@ function briefing() {
   $$('#kpis .kpi').forEach(d => { const go = () => kp[d.dataset.i][3](); d.addEventListener('click', go); d.addEventListener('keydown', e => e.key === 'Enter' && go()); });
   const col = ['#0F7FA8', '#F06B23', '#6A4CE2'];
   $('#top3').innerHTML = D.priorities.map((p, i) => {
-    const n = D.notes[p.case_id] || {};
+    const n = D.notes[p.case_id] || {}, c = D.cases.find(x => x.case_id === p.case_id) || {};
+    // after a review decision the written note may no longer match the numbers: fall back to the data
+    const moved = c.base_dollars != null && Math.abs(c.dollars - c.base_dollars) > 0.5;
+    const stake = n.stake && !moved ? n.stake : c.dollars > 0 ? `${fmt$(c.dollars)} at stake` : 'No direct tax';
+    const stakeSub = n.stake && !moved ? n.stake_sub : moved ? `was ${fmt$(c.base_dollars)} before review` : MECH[c.mechanism]?.[1] || '';
+    const points = n.points || (c.findings || []).slice(0, 2).map(f => plainCode(f).replace(/^./, x => x.toUpperCase()));
     return `<div class="case" tabindex="0" role="button" data-case="${esc(p.case_id)}" style="--c:${col[i]}">
-      <div class="ttl"><span class="badge" style="background:${col[i]}">${i + 1}</span><div style="min-width:0"><b>${esc(n.title || p.label)}</b><span class="sub1" title="${esc(n.sub || '')}">${esc(n.sub || '')}</span></div></div>
-      <ul>${(n.points || []).map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-      <div class="stake"><b>${esc(n.stake || fmt$(p.dollars))}</b><div style="color:var(--muted);font-size:14px">${esc(n.stake_sub || '')}</div></div>
-      <div class="ask"><b>Ask for:</b> ${esc(n.ask || '')}</div></div>`;
+      <div class="ttl"><span class="badge" style="background:${col[i]}">${i + 1}</span><div style="min-width:0"><b>${esc(n.title || p.label)}</b><span class="sub1" title="${esc(n.sub || '')}">${esc(n.sub || `${c.records ? c.records.length : 0} records · score ${fmtN(c.score)}`)}</span></div></div>
+      <ul>${points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+      <div class="stake"><b>${esc(stake)}</b><div style="color:var(--muted);font-size:14px">${esc(stakeSub || '')}</div></div>
+      <div class="ask"><b>Ask for:</b> ${esc(n.ask || 'the records behind these findings')}</div></div>`;
   }).join('');
   const m = D.mention, mn = m ? (D.notes[m.case_id] || {}) : null, mc = m ? D.cases.find(c => c.case_id === m.case_id) : null;
   if (m) $('#top3').insertAdjacentHTML('beforeend', `<div class="case worth" tabindex="0" role="button" data-case="${esc(m.case_id)}" style="--c:var(--amber)">
       <div class="ttl"><span class="badge" style="background:var(--amber)">+</span><div style="min-width:0"><b>Also worth opening</b><span class="sub1">${esc(mn.sub || mc?.label || '')}</span></div></div>
       <ul><li>${esc(mn.title || '')}</li><li>${esc((mn.shows || '').split('. ')[0].replace(/\.$/, ''))}</li></ul>
-      <div class="stake"><b>Score rank ${mc ? mc.rank : ''} of ${D.cases.length}</b><div style="color:var(--muted);font-size:14px">Same kind as case 2</div></div>
+      <div class="stake"><b>Score rank ${mc ? mc.rank : ''} of ${D.cases.length}</b><div style="color:var(--muted);font-size:14px">Same kind as case ${m.of || 2}</div></div>
       <div class="ask"><b>Ask for:</b> trip and fuel records</div></div>`);
   $$('#top3 .case').forEach(d => { d.addEventListener('click', () => openCase(d.dataset.case)); d.addEventListener('keydown', e => e.key === 'Enter' && openCase(d.dataset.case)); });
 
   const n0 = D.notes[p0.case_id] || {};
   $('#p-stake').innerHTML = `<div class="num">${fmt$(k.unsupported)}</div><div class="lab">unsupported fuel tax credit · Log 2, January to June 2022</div>
     <div class="hint" style="margin:2px 0 0">${esc(n0.stake_sub || '')}</div>
-    <p>${esc(n0.says || '')} ${esc((n0.matters || '').split('. ')[0])}.</p><div class="src">Source: <code>gold.ifta_quarters</code>, <code>gold.audit_cases</code> · click for the full case</div>`;
-  $('#p-stake').addEventListener('click', () => openCase(p0.case_id));
-  $('#p-stake').addEventListener('keydown', e => e.key === 'Enter' && openCase(p0.case_id));
+    <p>${esc(n0.says || '')} ${esc((n0.matters || '').split('. ')[0])}.</p>${Math.abs(k.unsupported - D.kpis_base.unsupported) > 0.5 ? `<div class="banner moved">${fmt$(D.kpis_base.unsupported)} before review: a reviewer decision changed it. Open the review log for who and why.</div>` : ''}<div class="src">Source: <code>gold.ifta_quarters</code>, <code>gold.audit_cases</code> · click for the full case</div>`;
+  $('#p-stake').onclick = () => openCase(p0.case_id);
+  $('#p-stake').onkeydown = e => e.key === 'Enter' && openCase(p0.case_id);
   // evidence peek: Log 2, page 2, row 19, km in BC
   const rid = 'distance_log_2#p2:r19', v = (D.values[rid] || []).find(x => x.f === 'km_bc'), img = D.images[REC[rid]?.doc];
   const mm = /bbox=([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.exec(v?.bb || '');
@@ -676,54 +752,73 @@ function briefing() {
     const [bx, by, bw, bh] = mm.slice(1).map(Number), cx = bx + bw / 2, cy = by + bh / 2;
     $('#evid-hint').innerHTML = `Log 2, page 2, row 19 (Agassiz → Hinton): the km in BC were read as <span class="raw">${esc(v.raw)}</span> with ${fmtN(v.conf, 1)}% confidence. Click to open the record and trace any value.`;
     $('#peek').innerHTML = `<div class="w" style="width:${Math.round(100 * 2.4)}%;transform:translate(${-cx * 100}%,${-cy * 100}%)"><img src="${img.src}" alt="Scanned Log 2 page 2 with the km-in-BC value of row 19 boxed"><div class="bx" style="left:${bx * 100}%;top:${by * 100}%;width:${bw * 100}%;height:${bh * 100}%"></div></div><div class="tag">km in BC = ${esc(v.val)}</div>`;
-    $('#p-evid').addEventListener('click', () => openRecord(rid, 'km_bc'));
-    $('#p-evid').addEventListener('keydown', e => e.key === 'Enter' && openRecord(rid, 'km_bc'));
+    $('#p-evid').onclick = () => openRecord(rid, 'km_bc');
+    $('#p-evid').onkeydown = e => e.key === 'Enter' && openRecord(rid, 'km_bc');
   }
 }
 function jump(sel) { const t = $(sel); if (!t) return; t.scrollIntoView({behavior: 'smooth', block: 'center'}); t.classList.add('selected'); setTimeout(() => t.classList.remove('selected'), 1600); }
 
 /* ---------- drawer: case and record ---------- */
-function openDrawer(html) { $('#dr-body').innerHTML = html; $('#drawer').classList.add('open'); $('#shade').classList.add('open'); $('#drawer').scrollTop = 0; }
-function closeDrawer() { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); }
+function openDrawer(html, keep) { const y = $('#drawer').scrollTop; $('#dr-body').innerHTML = html; $('#drawer').classList.add('open'); $('#shade').classList.add('open'); $('#drawer').scrollTop = keep ? y : 0; }
+function closeDrawer() { $('#drawer').classList.remove('open'); $('#shade').classList.remove('open'); if (typeof RV !== 'undefined') RV.view = null; }
 $('#drawer-x').addEventListener('click', closeDrawer); $('#shade').addEventListener('click', closeDrawer);
 addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); $('#focus').classList.remove('open'); } });
 
-function openCase(id) {
+function openCase(id, keep) {
   const c = D.cases.find(x => x.case_id === id); if (!c) return;
-  const n = D.notes[id], recs = c.records.map(r => REC[r]).filter(Boolean);
+  RV.view = {type: 'case', id};
+  const n = D.notes[id], recs = c.records.map(r => REC[r]).filter(Boolean), sm = caseSummary(c);
   const plain = n ? `<div class="plain"><b>What the log says</b><span>${esc(n.says)}</span><b>What the evidence shows</b><span>${esc(n.shows)}</span><b>Why it matters</b><span>${esc(n.matters)}</span><b>What to ask for</b><span>${esc(n.ask_long || n.ask)}</span></div>` : '';
-  const reasons = n ? [] : [...new Set(recs.flatMap(r => r.flags.filter(f => f.cat === 'BUS').map(f => f.reason)))].slice(0, 6);
+  const whole = D.doc_flags.filter(f => f.case === id);
+  const status = c.cleared ? `<div class="banner">Cleared by review: every finding in this case was dismissed or resolved. Rank before review: ${c.base_rank} of ${D.cases.length}.</div>`
+    : c.base_rank !== c.rank || Math.abs(c.score - c.base_score) > 0.05 ? `<div class="banner moved">After review decisions: rank ${c.base_rank} → ${c.rank}, score ${fmtN(c.base_score, 1)} → ${fmtN(c.score, 1)}${Math.abs(c.dollars - c.base_dollars) > 0.5 ? `, tax at stake ${fmt$(c.base_dollars)} → ${fmt$(c.dollars)}` : ''}.</div>` : '';
   openDrawer(`<h2>${esc(caseName(c))}</h2>
-    <div class="meta">${caseTag(c)} · ${esc(MECH[c.mechanism]?.[1] || c.mechanism)} · score ${fmtN(c.score, 1)}${n?.stake ? ' · ' + esc(n.stake) : ''}</div>
-    ${plain}
-    ${reasons.length ? `<h4>Why it was flagged</h4>${reasons.map(t => `<div class="flag BUS">${esc(t)}</div>`).join('')}` : ''}
-    <h4>Findings</h4><div>${c.findings.map(f => `<span class="chip c-BUS" style="margin:2px">${esc(plainCode(f))}</span>`).join(' ')}</div>
-    ${recs.length ? `<h4>${recs.length} records · click one to trace it</h4>
-    <div class="tbl-wrap" style="max-height:420px"><table><thead><tr><th>Record</th><th>Date</th><th>What</th><th>Confidence</th><th class="num">Risk</th></tr></thead><tbody>${
-      recs.map(r => `<tr class="clk" data-id="${esc(r.id)}"><td>${esc(r.short)}</td><td>${esc(r.date || '—')}</td><td>${esc(r.what)}</td><td><span class="chip b-${r.band}">${r.band}</span></td><td class="num">${fmtN(r.risk)}</td></tr>`).join('')}</tbody></table></div>`
-      : '<p class="hint" style="margin-top:12px">This finding is about the log as a whole, not one record.</p>'}`);
+    <div class="meta">${caseTag(c)} · ${esc(MECH[c.mechanism]?.[1] || c.mechanism || '')} · score ${fmtN(c.score, 1)} · ${c.dollars > 0 ? fmt$(c.dollars) + ' tax at stake' : 'no direct tax'}</div>
+    ${status}
+    <h4>Case summary <span class="hint" style="font-weight:400">· written from the data, every sentence cites its source</span></h4>
+    <div class="summary">${sm.html}<ol class="srcs">${sm.src.map((s, i) => `<li>${REC[s.rid] ? `<a href="#" data-i="${i}">${esc(s.text)}</a>` : esc(s.text)}</li>`).join('')}</ol></div>
+    ${plain ? `<h4>Auditor's notes <span class="hint" style="font-weight:400">· written for the pipeline run, before any review</span></h4>${plain}` : ''}
+    <h4>Findings</h4><div>${c.findings.map(f => `<span class="chip c-BUS" style="margin:2px">${esc(plainCode(f))}</span>`).join(' ') || '<span class="hint">None left open.</span>'}</div>
+    ${whole.length ? `<h4>Findings about the whole log</h4>${whole.map(flagCard).join('')}` : ''}
+    ${recs.length ? `<h4>${recs.length} records · click one to trace and review it</h4>
+    <div class="tbl-wrap" style="max-height:420px"><table><thead><tr><th>Record</th><th>Date</th><th>What</th><th>Confidence</th><th class="num">Risk</th><th class="num">Tax at stake</th></tr></thead><tbody>${
+      recs.map(r => `<tr class="clk" data-id="${esc(r.id)}"><td>${esc(r.short)}${reviewedMark(r.id)}</td><td>${esc(r.date || '—')}</td><td>${esc(r.what)}</td><td><span class="chip b-${r.band}">${r.band}</span></td><td class="num">${fmtN(r.risk)}</td><td class="num">${r.dollars ? fmt$(r.dollars) : ''}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="hint" style="margin-top:12px">This finding is about the log as a whole, not one record.</p>'}`, keep);
   $$('#dr-body tr.clk').forEach(tr => tr.addEventListener('click', () => openRecord(tr.dataset.id)));
+  $$('#dr-body .summary a[data-i]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const s = sm.src[a.dataset.i]; if (REC[s.rid]) openRecord(s.rid, s.field); }));
+  wireFlags($('#dr-body'));
 }
 
-function openRecord(id, field) {
+function openRecord(id, field, keep) {
   const r = REC[id]; if (!r) return;
-  const fv = D.values[id] || [], img = D.images[r.doc];
+  RV.view = {type: 'record', id, field};
+  const fv = D.values[id] || [], img = D.images[r.doc], need = needFields(id), rv = RV.R.st.values[id] || {};
+  const changed = r.base && (Math.abs(r.base.confidence - r.confidence) > 0.05);
+  const money = RV.R.money.filter(m => m.rid === id);
+  const cases = r.cases.map(c => D.cases.find(x => x.case_id === c)).filter(Boolean);
   openDrawer(`<h2>${esc(r.short)}</h2>
-    <div class="meta">${esc(r.source)} · ${esc(r.what)}${r.date ? ' · ' + esc(r.date) : ''}</div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="chip b-${r.band}" style="font-size:15px">${r.band} confidence ${fmtN(r.confidence, 1)}</span>
+    <div class="meta">${esc(r.source)} · ${esc(r.what)}${r.date ? ' · ' + esc(r.date) : ''} · <span title="original evidence file">${esc(r.file || '')}</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><span class="chip b-${r.band}" style="font-size:15px">${r.band} confidence ${fmtN(r.confidence, 1)}</span>${changed ? `<span class="was">was ${r.base.band} ${fmtN(r.base.confidence, 1)} before review</span>` : ''}
       ${r.risk ? `<span class="chip c-BUS" style="font-size:15px">Risk ${fmtN(r.risk)} points</span>` : ''}
-      ${r.cases.map(c => { const cc = D.cases.find(x => x.case_id === c); return cc ? `<a href="#" class="chip c-EXT case-link" data-case="${esc(c)}" style="font-size:15px">${PRIO[c] ? 'Audit priority ' + PRIO[c] : 'Case: ' + esc(cc.label)}</a>` : ''; }).join('')}</div>
+      ${r.dollars ? `<span class="chip c-BUS" style="font-size:15px">${fmt$(r.dollars)} tax at stake</span>` : ''}
+      ${cases.map(cc => `<a href="#" class="chip c-EXT case-link" data-case="${esc(cc.case_id)}" style="font-size:15px">${PRIO[cc.case_id] ? 'Audit priority ' + PRIO[cc.case_id] : cc.cleared ? 'Case cleared: ' + esc(cc.label) : 'Case: ' + esc(cc.label)}</a>`).join('')}</div>
     ${r.reasons ? `<p class="hint" style="margin:8px 0 0">Why not 100: ${esc(r.reasons)}</p>` : ''}
+    ${money.length ? `<h4>Tax at stake</h4>${money.map(moneyLine).join('')}` : ''}
     <h4>Source document</h4>
     ${img ? `<div class="doc" id="doc"><div class="stage"><img src="${img.src}" width="${img.w}" height="${img.h}" alt="source page"><div class="bx" style="display:none"></div></div></div>
-      <div class="doc-note">Click a value below to zoom to its spot · click the image to switch between zoom and the whole page</div>`
+      <div class="doc-note">Click a value below to zoom to its spot and trace it · click the image to switch between zoom and the whole page</div>`
       : `<div class="hint">${r.source === 'Log 1' ? 'Typed spreadsheet: each value keeps its cell reference (below).' : 'No page image for this record.'}</div>`}
-    <h4>${fv.length} extracted values</h4>
-    <div class="tbl-wrap" style="max-height:360px"><table><thead><tr><th>Field</th><th>Raw text</th><th>Value used</th><th class="num">Read confidence %</th><th>Where on the page</th></tr></thead><tbody>${
-      fv.map((v, i) => `<tr class="clk fv" data-i="${i}"><td>${esc(plainField(v.f))}${v.sel ? '' : ' <span class="hint">(not used)</span>'}</td><td><span class="raw">${esc(v.raw)}</span></td><td>${esc(v.val)}</td><td class="num">${v.conf == null ? '—' : fmtN(v.conf, 1)}</td><td class="hint" style="font-size:13px">${esc(v.loc)}</td></tr>`).join('')}</tbody></table></div>
+    <h4>${fv.length} extracted values · click one to trace and review it</h4>
+    <div class="tbl-wrap" style="max-height:330px"><table><thead><tr><th>Field</th><th>Raw text</th><th>Value used</th><th class="num">Read %</th><th>Review</th></tr></thead><tbody>${
+      fv.map((v, i) => { const d = v.sel && rv[v.f];
+        return `<tr class="clk fv${v.sel && need.has(v.f) && !d ? ' need' : ''}" data-i="${i}"><td>${esc(plainField(v.f))}${v.sel ? '' : ' <span class="hint">(not used)</span>'}</td><td><span class="raw">${esc(v.raw)}</span></td>
+        <td>${d && d.kind === 'corrected' ? `<s class="was">${esc(v.val)}</s> → <b>${esc(d.value)}</b>` : esc(v.val)}</td><td class="num">${v.conf == null ? '—' : fmtN(v.conf, 1)}</td>
+        <td>${!v.sel ? '' : d ? `<span class="st st-${d.kind === 'corrected' ? 'corrected' : 'confirmed'}">${d.kind}</span>` : need.has(v.f) ? '<span class="st st-need">check</span>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+    <div id="trace"></div>
     <h4>${r.flags.length} flags</h4>
-    ${r.flags.map(f => `<div class="flag ${f.cat}"><span class="code">${esc(plainCode(f.code))}</span> <span class="chip c-${f.cat}">${KIND[f.cat]} · ${f.sev}</span><div>${esc(f.reason)}</div></div>`).join('') || '<div class="hint">No flags.</div>'}
-    ${r.links.length ? `<h4>Linked records</h4>${r.links.map(l => `<a href="#" class="rec-link chip c-EXT" data-id="${esc(l)}" style="margin:2px">${esc(REC[l]?.short || l)}</a>`).join(' ')}` : ''}`);
+    ${r.flags.map(flagCard).join('') || '<div class="hint">No flags.</div>'}
+    ${r.links.length ? `<h4>Linked records</h4>${r.links.map(l => `<a href="#" class="rec-link chip c-EXT" data-id="${esc(l)}" style="margin:2px">${esc(REC[l]?.short || l)}</a>`).join(' ')}` : ''}`, keep);
+  wireFlags($('#dr-body'));
   $$('#dr-body .case-link').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openCase(a.dataset.case); }));
   $$('#dr-body .rec-link').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openRecord(a.dataset.id); }));
   const doc = $('#doc');
@@ -742,9 +837,13 @@ function openRecord(id, field) {
   if (doc) { fit(); doc.addEventListener('click', () => doc.classList.contains('full') && current ? focusOn(current) : fit()); }
   $$('#dr-body tr.fv').forEach(tr => tr.addEventListener('click', () => {
     $$('#dr-body tr.fv').forEach(t => t.classList.remove('on')); tr.classList.add('on'); current = fv[tr.dataset.i]; focusOn(current);
+    RV.view.field = current.f; renderTrace(id, current);
   }));
-  const start = field ? fv.findIndex(v => v.f === field && v.sel) : fv.findIndex(v => v.bb && v.sel);
-  if (start >= 0) setTimeout(() => $$('#dr-body tr.fv')[start]?.click(), 260);
+  // open on the field that most needs a person: unreadable first, then the lowest reading score
+  const si0 = D.score_in[id], urgency = f => si0 && si0.unreadable.includes(f) ? -1 : (si0 && si0.per_field[f] != null ? si0.per_field[f] : 0.95);
+  const needIdx = fv.map((v, i) => i).filter(i => fv[i].sel && need.has(fv[i].f) && !rv[fv[i].f]).sort((a, b) => urgency(fv[a].f) - urgency(fv[b].f));
+  const start = field ? fv.findIndex(v => v.f === field && v.sel) : [needIdx.length ? needIdx[0] : -1, fv.findIndex(v => v.bb && v.sel)].find(i => i >= 0) ?? -1;
+  if (start >= 0) setTimeout(() => $$('#dr-body tr.fv')[start]?.click(), keep ? 0 : 260);
 }
 
 /* ---------- records explorer with filters ---------- */
@@ -764,9 +863,9 @@ function renderTable() {
   const lab = F.code ? F.code : F.ids ? F.label : '';
   $('#f-clear').style.display = lab ? 'inline-block' : 'none'; $('span', $('#f-clear')).textContent = lab;
   $('#f-count').textContent = `${rows.length} of ${D.records.length} records`;
-  $('#rec-tbl tbody').innerHTML = rows.map(r => `<tr class="clk" data-id="${esc(r.id)}"><td>${esc(r.short)}</td><td>${esc(r.source)}</td><td>${esc(r.date || '—')}</td><td>${esc(r.what)}</td>
+  $('#rec-tbl tbody').innerHTML = rows.map(r => `<tr class="clk" data-id="${esc(r.id)}"><td>${esc(r.short)}${reviewedMark(r.id)}</td><td>${esc(r.source)}</td><td>${esc(r.date || '—')}</td><td>${esc(r.what)}</td>
     <td class="num">${r.kind === 'trip' ? fmtN(r.km) + ' km' : r.litres ? fmtN(r.litres, 1) + ' L' : '—'}</td><td><span class="chip b-${r.band}">${r.band} ${fmtN(r.confidence, 0)}</span></td>
-    <td class="num">${r.risk ? fmtN(r.risk) : ''}</td><td>${['EXT', 'BUS', 'CTX'].map(c => { const n = r.flags.filter(f => f.cat === c).length; return n ? `<span class="chip c-${c}">${KIND[c]} ${n}</span>` : ''; }).join(' ')}</td></tr>`).join('');
+    <td class="num">${r.risk ? fmtN(r.risk) : ''}</td><td class="num">${r.dollars ? fmt$(r.dollars) : ''}</td><td>${['EXT', 'BUS', 'CTX'].map(c => { const n = r.flags.filter(f => f.cat === c).length; return n ? `<span class="chip c-${c}">${KIND[c]} ${n}</span>` : ''; }).join(' ')}</td></tr>`).join('');
   $$('#rec-tbl tr.clk').forEach(tr => tr.addEventListener('click', () => openRecord(tr.dataset.id)));
 }
 $$('#f-src button').forEach(b => b.addEventListener('click', () => { $$('#f-src button').forEach(x => x.classList.remove('on')); b.classList.add('on'); F.src = b.dataset.v; renderTable(); }));
@@ -774,6 +873,298 @@ $$('#f-band button').forEach(b => b.addEventListener('click', () => { $$('#f-ban
 $('#f-bus').addEventListener('change', e => { F.bus = e.target.checked; renderTable(); });
 $('#f-q').addEventListener('input', e => { F.q = e.target.value; renderTable(); });
 $('#f-clear').addEventListener('click', () => { F.code = null; F.ids = null; renderTable(); });
+
+/* ---------- review layer: human-in-the-loop decisions ----------
+   A reviewer confirms or dismisses a flag, or confirms or corrects a value. Each decision is a new
+   entry in an append-only log (who, when, why); the original reading is never changed. The log is
+   kept in this browser and, behind the reviewer link, in S3 (review/decisions/, one file per
+   decision). ReviewEngine replays it to recompute confidence, risk, dollars and ranking at once;
+   the pipeline applies the same log on its next run and re-runs every check. */
+const RV = {key: 'ifta-review-log',   // record and flag ids are stable between runs, so the log is too
+  log: [], synced: new Set(), api: window.REVIEW_API || null, R: null, view: null, online: null, reviewed: new Set()};
+function rvLoad() {
+  try { const s = JSON.parse(localStorage.getItem(RV.key) || '{}'); RV.log = s.log || []; RV.synced = new Set(s.synced || []); } catch (e) { RV.log = []; }
+  // decisions the pipeline already applied on this run are part of the page, so every viewer starts from them
+  const have = new Set(RV.log.map(e => e.id));
+  (D.review_log || []).forEach(e => { if (!have.has(e.id)) RV.log.push(e); if (RV.api) RV.synced.add(e.id); });
+}
+function rvSave() { try { localStorage.setItem(RV.key, JSON.stringify({log: RV.log, synced: [...RV.synced]})); } catch (e) { /* storage blocked: the log lives for this visit only */ } }
+function reviewer() { try { return localStorage.getItem('ifta-reviewer') || ''; } catch (e) { return RV.name || ''; } }
+function setReviewer(n) { RV.name = n; try { localStorage.setItem('ifta-reviewer', n); } catch (e) { /* ignore */ } }
+const when = ts => new Date(ts).toLocaleString('en-CA', {dateStyle: 'medium', timeStyle: 'short'});
+const ST = {confirmed: 'confirmed', dismissed: 'dismissed', resolved: 'fixed by a correction', recheck: 'recheck on next run'};
+const stChip = s => s && s.status !== 'open' ? `<span class="st st-${s.status}">${ST[s.status]}</span>` : '';
+const reviewedMark = id => RV.reviewed.has(id) ? ' <span class="st st-corrected" title="has review decisions">✎</span>' : '';
+const isNum = x => typeof x === 'number' || (x !== '' && x != null && !isNaN(Number(x)));
+const sameVal = (a, b) => isNum(a) && isNum(b) ? Math.abs(Number(a) - Number(b)) < 1e-9 : String(a ?? '').trim() === String(b ?? '').trim();
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+let toastT;
+function toast(html) { const t = $('#toast'); t.innerHTML = html; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 5200); }
+
+function needFields(id) {
+  const si = D.score_in[id], s = new Set();
+  if (!si) return s;
+  Object.entries(si.per_field).forEach(([k, v]) => { if (v < 0.9) s.add(k); });
+  si.unreadable.forEach(k => s.add(k));
+  REC[id].flags.forEach(f => { if (f.cat === 'EXT' && f.field) s.add(f.field); });
+  return s;
+}
+
+/* what a decision would change, shown before saving and in the toast after */
+function impact(extra) {
+  const A = RV.R, B = ReviewEngine.recompute(D, [...RV.log, ...extra]), out = [];
+  const rids = [...new Set(extra.map(e => e.record_id || (A.FL[e.flag_id] || {}).rid).filter(r => REC[r]))];
+  rids.forEach(rid => {
+    const a = A.rs[rid], b = B.rs[rid];
+    if (a.confidence != null && Math.abs(a.confidence - b.confidence) > 0.05) out.push(`${esc(REC[rid].short)}: ${a.band} ${fmtN(a.confidence)} → <b>${b.band} ${fmtN(b.confidence)}</b>`);
+    if (Math.abs((a.risk || 0) - (b.risk || 0)) > 0.05) out.push(`risk ${fmtN(a.risk || 0)} → <b>${fmtN(b.risk || 0)}</b>`);
+  });
+  B.cases.forEach(c => {
+    const a = A.cases.find(x => x.case_id === c.case_id);
+    if (!a || (a.rank === c.rank && Math.abs(a.score - c.score) < 0.05 && a.cleared === c.cleared)) return;
+    if (c.cleared && !a.cleared) out.push(`${esc(caseName(c))}: <b>cleared</b>`);
+    else if (Math.abs(a.score - c.score) >= 0.05) out.push(`${esc(caseName(c))}: score ${fmtN(a.score)} → ${fmtN(c.score)}${a.rank !== c.rank ? `, <b>rank ${a.rank} → ${c.rank}</b>` : ''}`);
+  });
+  if (Math.abs(A.kpis.unsupported - B.kpis.unsupported) > 0.5) out.push(`unsupported credit ${fmt$(A.kpis.unsupported)} → <b>${fmt$(B.kpis.unsupported)}</b>`);
+  if (A.priorities.map(p => p.case_id).join() !== B.priorities.map(p => p.case_id).join()) out.push('<b>the three cases to audit first change</b>');
+  return out.length ? 'If saved: ' + out.slice(0, 6).join(' · ') : 'If saved: scores and ranking stay the same; the decision is still logged.';
+}
+
+function moneyLine(m) {
+  const v = (RV.R.rs[m.rid] || {}).v || {}, off = !m.active ? (m.resolved ? 'fixed by a correction' : m.amount <= 0 ? "not counted: it favours the carrier's other province" : 'not counted: flag dismissed') : '';
+  const body = m.kind === 'credit'
+    ? `Fuel credit claimed with no receipt (${m.q}): ${fmtN(v.fuel_ab || 0)} L in AB × $${m.rate_ab.toFixed(4)} + ${fmtN(v.fuel_bc || 0)} L in BC × $${m.rate_bc.toFixed(4)}`
+    : `Km moved out of BC (${m.q}): ${fmtN(v.km_bc)} km logged in BC vs ${fmtN(m.est_km_bc)} on the likely route × ${fmtN(m.l_per_km * 100, 1)} L/100 km × $${m.gap.toFixed(4)} rate gap`;
+  return `<div class="flag BUS${m.active ? '' : ' dismissed'}"><b>${fmt$(m.amount)}</b> <span class="hint" style="margin:0">${body}</span>${off ? ` <span class="st st-dismissed">${off}</span>` : ''}${m.changed ? ' <span class="st st-corrected">uses a corrected value</span>' : ''}</div>`;
+}
+
+function flagCard(f) {
+  const s = RV.R.flags[f.id] || {status: 'open'}, ms = RV.R.money.filter(x => x.flag === f.id && x.active && x.amount > 0);
+  const dol = ms.reduce((a, x) => a + x.amount, 0), note = D.model.no_rate_note[f.code];
+  return `<div class="flag ${f.cat} ${s.status}" data-flag="${esc(f.id)}"><span class="code">${esc(plainCode(f.code))}</span> <span class="chip c-${f.cat}">${KIND[f.cat]} · ${f.sev}</span>${stChip(s)}${dol ? `<span class="money">${fmt$(dol)} at stake</span>` : ''}
+    <div>${esc(f.reason)}</div>
+    ${!dol && note && f.cat === 'BUS' ? `<div class="hint" style="margin:2px 0 0">${esc(note)}</div>` : ''}
+    ${s.note ? `<div class="hint" style="margin:2px 0 0">${esc(capital(s.note))}.</div>` : ''}
+    ${s.dec ? `<div class="hint" style="margin:2px 0 0">${capital(s.status)} by ${esc(s.dec.e.reviewer)}, ${when(s.dec.e.ts)}: “${esc(s.dec.e.reason)}”</div>` : ''}
+    <div class="fact">${s.dec ? '<button class="bt" data-act="undo">Undo</button>' : '<button class="bt" data-act="confirm">✓ Confirm</button><button class="bt warn" data-act="dismiss">✕ Dismiss</button>'}</div>
+    <div class="fform" hidden><div class="rrow"><input type="text" class="f-reason" style="flex:1;min-width:220px"><input type="text" class="f-name" placeholder="Your name" value="${esc(reviewer())}" style="width:140px"><button class="bt pri" data-act="save">Save</button></div>
+      <div class="prev f-prev"></div><span class="err f-err"></span></div></div>`;
+}
+
+function wireFlags(root) {
+  $$('.flag[data-flag]', root).forEach(card => {
+    const id = card.dataset.flag, f = RV.R.FL[id], form = $('.fform', card); let act = null;
+    if (!f) return;
+    const build = () => ReviewEngine.newDecision({action: act === 'confirm' ? 'confirm_flag' : 'dismiss_flag', flag_id: id, code: f.code,
+      record_id: f.rid, reason: $('.f-reason', card).value.trim(), reviewer: $('.f-name', card).value.trim(), run_id: D.meta.run_id});
+    $$('button[data-act]', card).forEach(b => b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const a = b.dataset.act, s = RV.R.flags[id];
+      if (a === 'undo') {
+        rvAdd(ReviewEngine.newDecision({action: 'undo', ref: s.dec.e.id, flag_id: id, code: f.code, record_id: f.rid,
+          reason: 'undone by the reviewer', reviewer: reviewer() || s.dec.e.reviewer, run_id: D.meta.run_id}));
+      } else if (a === 'confirm' || a === 'dismiss') {
+        act = a; form.hidden = false;
+        $$('button[data-act=confirm], button[data-act=dismiss]', card).forEach(x => x.classList.toggle('pri', x.dataset.act === a));
+        $('.f-reason', card).placeholder = a === 'dismiss' ? 'Why is this a false alarm? (required)' : 'Note (optional), e.g. checked against the image';
+        $('.f-prev', card).innerHTML = impact([build()]); $('.f-reason', card).focus();
+      } else if (a === 'save') {
+        const e = build(), err = $('.f-err', card);
+        if (act === 'dismiss' && !e.reason) { err.textContent = 'A reason is required to dismiss a flag.'; return; }
+        if (!e.reviewer) { err.textContent = 'Add your name, so the log shows who decided.'; return; }
+        if (!e.reason) e.reason = 'confirmed against the evidence';
+        setReviewer(e.reviewer); rvAdd(e);
+      }
+    }));
+  });
+}
+
+function reviewCard(id, v, d) {
+  const cands = ((D.candidates[id] || {})[v.f] || [{v: v.val, src: ['value used']}]), s = RV.R.rs[id] || {}, si = D.score_in[id];
+  const numeric = cands.every(c => typeof c.v === 'number'), cur = d ? d.value : v.val;
+  const chips = cv => !s.checks ? '' : s.checks.filter(c => c.fields.includes(v.f)).map(c => {
+    const r = ReviewEngine.evalCheck(c.name, {...s.v, [v.f]: Number(cv)}, si);
+    return r === null ? '' : `<span class="ck ${r ? 'no' : 'ok'}">${r ? '✗' : '✓'} ${esc(c.name)}</span>`;
+  }).join('');
+  return `<div class="rcard" id="rcard"><h5>Review: ${esc(plainField(v.f))}</h5>
+    <div class="hint" style="margin:0">Pick the value the document shows. The original reading stays as evidence; your decision is added to the review log.</div>
+    ${cands.map((c, i) => `<label class="cand"><input type="radio" name="rc" value="${i}"${sameVal(c.v, cur) ? ' checked' : ''}><div><b>${esc(c.v)}</b>${sameVal(c.v, v.val) ? ' <span class="hint">· what the pipeline used</span>' : ''} ${numeric ? chips(c.v) : ''}<div class="src">${c.src.map(esc).join(' · ')}</div></div></label>`).join('')}
+    <label class="cand"><input type="radio" name="rc" value="other"${cands.some(c => sameVal(c.v, cur)) ? '' : ' checked'}><div><b>Other value</b> <input type="text" id="rc-other" placeholder="what the document shows" value="${cands.some(c => sameVal(c.v, cur)) ? '' : esc(cur)}" style="width:210px"><div class="src">typed by the reviewer</div></div></label>
+    <div class="rrow"><input type="text" id="rc-reason" placeholder="Reason, e.g. the image shows 2016-03-16 (required for a correction)" style="flex:1;min-width:250px"><input type="text" id="rc-name" placeholder="Your name" value="${esc(reviewer())}" style="width:150px"></div>
+    <div class="prev" id="rc-prev"></div>
+    <div class="rrow"><button class="bt pri" id="rc-save">Save decision</button>${d ? '<button class="bt warn" id="rc-undo">Undo my decision</button>' : ''}<span class="err" id="rc-err"></span></div></div>`;
+}
+
+function renderTrace(id, v) {
+  const r = REC[id], R = RV.R, s = R.rs[id] || {}, f = v.f, d = v.sel ? (R.st.values[id] || {})[f] : null;
+  const pf = s.per_field ? s.per_field[f] : null, checks = (s.checks || []).filter(c => c.fields.includes(f));
+  const fl = r.flags.filter(x => x.field === f || (x.field === 'km_by_jurisdiction' && /^km_|^distance_km$/.test(f)));
+  const cases = r.cases.map(c => D.cases.find(x => x.case_id === c)).filter(Boolean);
+  const keys = s.per_field ? Object.keys(s.per_field) : [], weakest = keys.reduce((a, k) => s.per_field[k] < s.per_field[a] ? k : a, keys[0]);
+  const steps = [
+    ['Source file', `${esc(r.file)} · ${esc(v.loc)}`, ''],
+    ['Read', `<span class="raw">${esc(v.raw)}</span> · ${v.conf == null ? 'typed value, no OCR' : `OCR confidence ${fmtN(v.conf, 1)}%`} · <span class="hint">${esc(v.method || '')}</span>`, v.conf != null && v.conf < 90 ? 'warn' : ''],
+    ['Parsed', `${esc(v.parsed ?? '—')}`, ''],
+    ['Value used', `<b>${esc(v.val)}</b>${v.rule ? ` <span class="hint">· rule: ${esc(v.rule)}</span>` : ''}${v.sel ? '' : ' <span class="hint">· not used: another reading was chosen</span>'}`, ''],
+    ['Checks', checks.length ? checks.map(c => `<span class="ck ${c.failed ? 'no' : 'ok'}">${c.failed ? '✗' : '✓'} ${esc(c.name)}</span>${c.rechecked ? ' <span class="hint">re-checked after review</span>' : ''}`).join(' ') : '<span class="hint">no arithmetic check uses this field</span>', checks.some(c => c.failed) ? 'warn' : ''],
+    ['Flags', fl.length ? fl.map(x => `<span class="chip c-${x.cat}">${esc(plainCode(x.code))}</span>${stChip(R.flags[x.id])}`).join(' ') : '<span class="hint">none on this field</span>', fl.some(x => x.cat !== 'CTX') ? 'warn' : ''],
+    ['Confidence', pf == null ? `not a key field · record <span class="chip b-${r.band}">${r.band} ${fmtN(r.confidence, 1)}</span>`
+      : `field ${Math.round(pf * 100)}%${weakest === f && pf < 0.9 ? ' · <b>weakest field, so it sets the reading score</b>' : ''} → record <span class="chip b-${r.band}">${r.band} ${fmtN(r.confidence, 1)}</span>`, ''],
+    ['Risk and case', `${r.risk ? `record risk ${fmtN(r.risk)} points` : 'no business finding on this record'}${cases.length ? ' → ' + cases.map(c => `<a href="#" class="case-link" data-case="${esc(c.case_id)}">${esc(caseName(c))}</a> (rank ${c.rank}, score ${fmtN(c.score)})`).join(', ') : ''}`, ''],
+    ['Review', d ? `<b>${d.kind === 'corrected' ? `corrected to ${esc(d.value)}` : 'confirmed as read'}</b> by ${esc(d.e.reviewer)}, ${when(d.e.ts)}: “${esc(d.e.reason || '')}”` : '<span class="hint">no decision yet</span>', 'rev'],
+  ];
+  $('#trace').innerHTML = `<h4 class="trace-h">How “${esc(plainField(f))}” got here</h4><ol class="trace">${steps.map(([k, t, c]) => `<li class="${c}"><b class="k">${k}</b> ${t}</li>`).join('')}</ol>${v.sel ? reviewCard(id, v, d) : ''}`;
+  $$('#trace .case-link').forEach(a => a.addEventListener('click', e => { e.preventDefault(); openCase(a.dataset.case); }));
+  if (!v.sel) return;
+  const cands = ((D.candidates[id] || {})[f] || [{v: v.val, src: ['value used']}]), numeric = cands.every(c => typeof c.v === 'number');
+  const pick = () => {
+    const ch = $('#rcard input[name=rc]:checked'); if (!ch) return null;
+    if (ch.value === 'other') { const t = $('#rc-other').value.trim(); return t ? {v: numeric && isNum(t) ? Number(t) : t, src: 'typed by the reviewer'} : null; }
+    const c = cands[+ch.value]; return {v: c.v, src: c.src.join(' · ')};
+  };
+  const build = () => { const p = pick(); if (!p) return null;
+    return ReviewEngine.newDecision({action: sameVal(p.v, v.val) ? 'confirm_value' : 'correct_value', record_id: id, field: f, old_value: v.val, new_value: p.v,
+      source: p.src, reason: $('#rc-reason').value.trim(), reviewer: $('#rc-name').value.trim(), run_id: D.meta.run_id}); };
+  const prev = () => { const e = build(); $('#rc-prev').innerHTML = e ? impact([e]) : ''; };
+  $$('#rcard input').forEach(i => { i.addEventListener('input', prev); i.addEventListener('change', prev); });
+  $('#rc-other').addEventListener('focus', () => { $('#rcard input[value=other]').checked = true; });
+  $('#rc-save').addEventListener('click', () => {
+    const e = build(), err = $('#rc-err');
+    if (!e) { err.textContent = 'Pick a value or type one.'; return; }
+    if (e.action === 'correct_value' && !e.reason) { err.textContent = 'A reason is required for a correction.'; return; }
+    if (!e.reviewer) { err.textContent = 'Add your name, so the log shows who decided.'; return; }
+    if (!e.reason) e.reason = 'matches the document';
+    setReviewer(e.reviewer); rvAdd(e);
+  });
+  if (d) $('#rc-undo').addEventListener('click', () => rvAdd(ReviewEngine.newDecision({action: 'undo', ref: d.e.id, record_id: id, field: f,
+    reason: 'undone by the reviewer', reviewer: $('#rc-name').value.trim() || d.e.reviewer, run_id: D.meta.run_id})));
+}
+
+/* grounded case summary: every sentence is built from flags, values and rates, and cites them */
+const docName = rid => { const [doc, part] = String(rid).split(/[#:]/); const n = {distance_log_1: 'Log 1', distance_log_2: 'Log 2', fuel_invoices: 'Receipts'}[doc] || doc;
+  return part ? `${n} (${part.replace(/^p(\d+)$/, 'page $1').replace(/^img0*(\d+)$/, 'image $1')})` : `${n}, whole log`; };
+function caseSummary(c) {
+  const R = RV.R, P = D.model.sev_points, recs = c.records.map(x => REC[x]).filter(Boolean), src = [];
+  const cite = (rid, field, text) => { let i = src.findIndex(s => s.rid === rid && s.field === field); if (i < 0) { src.push({rid, field, text}); i = src.length - 1; } return `<a href="#" class="cite" data-i="${i}">${i + 1}</a>`; };
+  const fileOf = rid => (REC[rid] ? REC[rid].file : (R.FL[Object.keys(R.FL).find(k => R.FL[k].rid === rid)] || {}).file) || rid;
+  const flags = (D.case_flags[c.case_id] || []).map(id => R.FL[id]).filter(Boolean);
+  const live = flags.filter(f => !['dismissed', 'resolved'].includes(R.flags[f.id].status));
+  const files = [...new Set([...recs.map(r => r.file), ...flags.map(f => fileOf(f.rid))].map(x => String(x).split(',')[0]))];
+  const dates = recs.map(r => r.date).filter(Boolean).sort(), out = [];
+  out.push(`This case groups ${recs.length ? `${recs.length} record${recs.length > 1 ? 's' : ''}` : 'a finding about a whole log'} from ${esc(files.join(' and '))}${dates.length ? `, dated ${dates[0]}${dates.at(-1) !== dates[0] ? ' to ' + dates.at(-1) : ''}` : ''}.`);
+  const byCode = {}; live.forEach(f => (byCode[f.code] ||= []).push(f));
+  const groups = Object.values(byCode).sort((a, b) => (P[b[0].sev] - P[a[0].sev]) || (b.length - a.length));
+  groups.slice(0, 4).forEach(list => {
+    const f = list[0], who = REC[f.rid] ? REC[f.rid].short : docName(f.rid);
+    out.push(`${capital(plainCode(f.code))} (${f.sev}${list.length > 1 ? `, ${list.length} times` : ''}). ${esc(who)}: ${esc(f.reason)}${cite(f.rid, f.field, `${who} · ${plainCode(f.code)}${f.field ? ' · ' + plainField(f.field) : ''} · ${fileOf(f.rid)}`)}`);
+  });
+  if (groups.length > 4) out.push(`${groups.length - 4} more kind${groups.length > 5 ? 's' : ''} of finding are listed under Findings.`);
+  const items = (D.case_money[c.case_id] || []).map(id => R.money.find(m => m.id === id)).filter(m => m && m.active && m.amount > 0);
+  const credit = items.filter(m => m.kind === 'credit'), split = items.filter(m => m.kind === 'split'), sum = l => l.reduce((a, m) => a + m.amount, 0);
+  if (items.length) {
+    const parts = [];
+    if (credit.length) { const t = credit.slice().sort((a, b) => b.amount - a.amount)[0], fld = t.fuel_bc * t.rate_bc > t.fuel_ab * t.rate_ab ? 'fuel_bc' : 'fuel_ab';
+      parts.push(`${fmt$(sum(credit))} of fuel tax credit claimed with no receipt, over ${credit.length} trips (litres bought × that quarter's IFTA rate; largest: ${esc(REC[t.rid].short)}, ${fmt$(t.amount)})${cite(t.rid, fld, `${REC[t.rid].short} · ${plainField(fld)} · ${REC[t.rid].file}`)}`); }
+    if (split.length) { const t = split[0]; parts.push(`${fmt$(sum(split))} from km logged outside BC that the likely route puts in BC${cite(t.rid, 'km_bc', `${REC[t.rid].short} · km in BC · ${REC[t.rid].file}`)}`); }
+    out.push(`Tax at stake: ${fmt$(c.dollars)}, made up of ${parts.join(', and ')}.`);
+  } else {
+    const note = live.map(f => D.model.no_rate_note[f.code]).find(Boolean);
+    out.push(`No tax amount is computed for this case${note ? ': ' + note.charAt(0).toLowerCase() + note.slice(1) : ''}.`);
+  }
+  const weak = recs.filter(r => r.band !== 'High').sort((a, b) => a.confidence - b.confidence);
+  if (weak.length) out.push(`${weak.length} of ${recs.length} records need their reading checked first; the weakest is ${esc(weak[0].short)} (${weak[0].band}, ${fmtN(weak[0].confidence)}): ${esc((weak[0].reasons || '').split(';')[0])}${cite(weak[0].id, null, `${weak[0].short} · reading confidence · ${weak[0].file}`)}.`);
+  else if (recs.length) out.push(`All ${recs.length} records were read with high confidence, so the findings rest on clean readings.`);
+  const n = k => flags.filter(f => R.flags[f.id].status === k).length;
+  out.push(n('confirmed') + n('dismissed') + n('resolved') ? `Review so far: ${n('confirmed')} findings confirmed, ${n('dismissed')} dismissed, ${n('resolved')} fixed by a corrected value.` : 'No reviewer has confirmed or dismissed these findings yet.');
+  return {html: out.map(s => `<p>${s}</p>`).join(''), src};
+}
+
+function applyReview() {
+  const R = RV.R = ReviewEngine.recompute(D, RV.log);
+  D.records.forEach(r => { const s = R.rs[r.id]; if (s.confidence != null) Object.assign(r, {confidence: s.confidence, band: s.band, reasons: s.reasons}); r.risk = s.risk; r.dollars = s.dollars; });
+  D.cases = R.cases;
+  D.priorities = R.priorities.map(p => ({case_id: p.case_id, label: p.label, dollars: p.dollars}));
+  PRIO = Object.fromEntries(D.priorities.map((p, i) => [p.case_id, i + 1]));
+  D.mention = R.mention ? {case_id: R.mention, of: R.priorities.findIndex(p => p.also === R.mention) + 1} : null;
+  Object.assign(D.kpis, R.kpis);
+  RV.reviewed = new Set([...Object.keys(R.st.values), ...Object.values(R.st.flags).map(x => x.e.record_id)]);
+  const open = D.cases.filter(c => !c.cleared).length;
+  $('#p-rank h3').textContent = open === D.cases.length ? `All ${open} cases, by case score` : `${open} open cases, by case score · ${D.cases.length - open} cleared by review`;
+  briefing(); drawAll(); renderTable(); rvPill();
+}
+
+function rvAdd(e) {
+  const msg = impact([e]).replace(/^If saved: /, '');
+  RV.log.push(e); rvSave(); applyReview();
+  toast(`<b>Saved to the review log${RV.api ? '' : ' in this browser'}.</b> ${msg}`);
+  rvSync();
+  const v = RV.view;
+  if (v?.type === 'record') openRecord(v.id, v.field, true); else if (v?.type === 'case') openCase(v.id, true); else if (v?.type === 'log') openLog(true);
+}
+
+/* behind the reviewer link the log also goes to S3; offline it waits in this browser and retries */
+async function rvSync() {
+  if (!RV.api) return;
+  let changed = false;
+  try {
+    const res = await fetch(RV.api, {cache: 'no-store'});
+    if (res.ok) {
+      const have = new Set(RV.log.map(e => e.id));
+      for (const e of (await res.json()).decisions || []) {
+        RV.synced.add(e.id);
+        if (!have.has(e.id)) { RV.log.push(e); changed = true; }
+      }
+    }
+    for (const e of RV.log.filter(x => !RV.synced.has(x.id))) {
+      const p = await fetch(RV.api, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(e)});
+      if (p.ok) RV.synced.add(e.id);
+    }
+    RV.online = true;
+  } catch (err) { RV.online = false; }
+  rvSave();
+  if (changed) { applyReview(); const v = RV.view; if (v?.type === 'record') openRecord(v.id, v.field, true); else if (v?.type === 'case') openCase(v.id, true); }
+  rvPill();
+  if (RV.view?.type === 'log') openLog(true);
+}
+setInterval(() => { if (RV.api && RV.log.some(e => !RV.synced.has(e.id))) rvSync(); }, 30000);
+
+function rvPill() {
+  const n = RV.log.length, wait = RV.log.filter(e => !RV.synced.has(e.id)).length;
+  const where = !RV.api ? 'in this browser' : RV.online === false || wait ? `${wait} waiting to sync` : 'saved to S3';
+  $('#rv-pill').innerHTML = `✎ Review log${n ? ` · ${n}` : ''}${n ? `<span class="pst">· ${where}</span>` : ''}`;
+}
+
+const ACT = {confirm_flag: 'Confirmed flag', dismiss_flag: 'Dismissed flag', correct_value: 'Corrected value', confirm_value: 'Confirmed value', undo: 'Undid a decision', reset: 'Undid all decisions'};
+function openLog(keep) {
+  RV.view = {type: 'log'};
+  const rows = [...RV.log].sort((a, b) => (a.ts < b.ts ? 1 : -1)), undone = RV.R.st.undone;
+  const on = e => { const r = REC[e.record_id]; return `${esc(r ? r.short : e.record_id ? docName(e.record_id) : '')}${e.field ? ' · ' + esc(plainField(e.field)) : ''}${e.code ? ' · ' + esc(plainCode(e.code)) : ''}`; };
+  openDrawer(`<h2>Review log</h2>
+    <div class="meta">Every decision, newest first. Entries are only ever added: an undo is a new entry, and the original readings are never changed. The pipeline applies this log on its next run.</div>
+    <p class="hint" style="margin:0 0 8px">${RV.api ? 'Saved to the evidence bucket in S3 (<code>review/decisions/</code>), one write-once file per decision.' : 'Saved in this browser. Export the log and place it in <code>data/review/</code> (or S3 <code>review/decisions/</code>) for the pipeline.'}</p>
+    <div class="rrow logbar"><button class="bt" id="lg-jsonl">Export JSON Lines</button><button class="bt" id="lg-csv">Export CSV</button>${RV.api ? '<button class="bt" id="lg-sync">Sync now</button>' : ''}
+      <span style="margin-left:auto"></span><input type="text" id="lg-reason" placeholder="Reason to undo everything" style="width:220px"><button class="bt warn" id="lg-reset"${rows.length ? '' : ' disabled'}>Undo all</button></div>
+    <span class="err" id="lg-err"></span>
+    <div class="tbl-wrap" style="max-height:65vh;margin-top:8px"><table><thead><tr><th>When</th><th>Reviewer</th><th>Decision</th><th>On</th><th>Change</th><th>Reason</th><th></th></tr></thead><tbody>${rows.map(e =>
+      `<tr${undone.has(e.id) ? ' style="opacity:.5"' : ''}><td style="white-space:nowrap">${when(e.ts)}</td><td>${esc(e.reviewer)}</td><td>${ACT[e.action] || esc(e.action)}${undone.has(e.id) ? ' <span class="st st-dismissed">undone</span>' : ''}</td><td>${on(e)}</td>
+      <td>${e.action === 'correct_value' ? `${esc(e.old_value)} → <b>${esc(e.new_value)}</b>` : ''}</td><td>${esc(e.reason)}</td>
+      <td style="white-space:nowrap">${RV.api ? (RV.synced.has(e.id) ? '<span class="st st-confirmed">in S3</span>' : '<span class="st st-recheck">waiting</span>') : ''}${!undone.has(e.id) && !['undo', 'reset'].includes(e.action) ? ` <button class="bt" data-undo="${esc(e.id)}">Undo</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">No decisions yet. Open any record, click a value or a flag, and review it.</td></tr>'}</tbody></table></div>`, keep);
+  const download = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const cols = ['id', 'ts', 'reviewer', 'action', 'record_id', 'field', 'flag_id', 'code', 'old_value', 'new_value', 'source', 'reason', 'ref', 'run_id'];
+  $('#lg-jsonl').onclick = () => download(`review_decisions_${D.meta.run_id}.jsonl`, RV.log.map(e => JSON.stringify(e)).join('\n') + '\n', 'application/x-ndjson');
+  $('#lg-csv').onclick = () => download(`review_decisions_${D.meta.run_id}.csv`, [cols.join(','), ...RV.log.map(e => cols.map(k => `"${String(e[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv');
+  if ($('#lg-sync')) $('#lg-sync').onclick = () => rvSync();
+  $('#lg-reset').onclick = () => {
+    const reason = $('#lg-reason').value.trim();
+    if (!reason) { $('#lg-err').textContent = 'Give a reason to undo everything; it is logged too.'; return; }
+    rvAdd(ReviewEngine.newDecision({action: 'reset', reason, reviewer: reviewer() || 'reviewer', run_id: D.meta.run_id}));
+  };
+  $$('#dr-body button[data-undo]').forEach(b => b.addEventListener('click', () => {
+    const e = RV.log.find(x => x.id === b.dataset.undo);
+    rvAdd(ReviewEngine.newDecision({action: 'undo', ref: e.id, record_id: e.record_id, field: e.field, flag_id: e.flag_id, code: e.code, reason: 'undone from the review log', reviewer: reviewer() || e.reviewer, run_id: D.meta.run_id}));
+  }));
+}
+$('#rv-pill').addEventListener('click', () => openLog());
 
 /* ---------- wiring ---------- */
 $$('.panel[data-chart]').forEach(p => {
@@ -798,6 +1189,7 @@ const STEPS = [
   ['#p-bands', 'Question 3 · Trust', 'Can the reading be trusted?', '133 of 155 records match their documents with high confidence. The 22 Medium or Low records go to a person.'],
   ['#p-matrix', 'Question 3 · Trust', 'Reading error or anomaly?', 'A low score means check the image. A business flag means ask the carrier. The two are kept apart, so a misread is not mistaken for fraud.'],
   ['#p-evid', 'Question 3 · Trust', 'Every number traces to its page', 'Click here, or any record, to see the scanned page with the value boxed and every value read from that row.'],
+  ['#rv-pill', 'Review', 'A person has the last word', 'Open any record, click a value or a flag, then confirm, dismiss or correct it, with a reason. Scores, dollars and the ranking update at once. Every decision goes to a log; the original reading is never changed, and the pipeline applies the log on its next run.'],
   ['#detail-head', 'More', 'More detail below', 'Limits, trends, anomaly models and all 155 records, for anyone who wants to check further. That is the end of the tour.'],
 ];
 let ti = -1, tcur = null;
@@ -852,7 +1244,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape') tourEnd(); else if (e.key === 'Enter' && e.target.closest('button')) return; else if (e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); tourGo(ti + 1); } else if (e.key === 'ArrowLeft') tourGo(ti - 1);
 });
 
-briefing(); drawAll(); renderTable();
+rvLoad(); applyReview(); rvSync();
 W_.classList.add('on'); $('#w-tour').focus();
 </script>
 </body>
